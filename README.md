@@ -70,3 +70,18 @@ python -m app.import_functions gotowe_do_importu.csv dodatkowe_bezpieczne.csv
 Import zatrzymuje się i niczego nie zapisuje, jeśli w plikach jest funkcja spoza oficjalnej
 listy 63 funkcji, powtórzona nazwa albo nazwa, której nie ma w bazie. Ponowne uruchomienie
 nie tworzy duplikatów.
+
+## Import kolorów składników
+
+Kolory (green, yellow, orange) przypisujemy funkcjom i wybranym składnikom (reguły
+indywidualne, np. alergeny zapachowe z Rozporządzenia 1223/2009). Dane przygotowujemy poza
+repozytorium w dwóch plikach CSV (separator `;`). Po imporcie funkcji (w katalogu `backend/`):
+
+```
+python -m app.import_colors kolory_funkcji_propozycja.csv reguly_indywidualne_propozycja.csv --dry-run
+python -m app.import_colors kolory_funkcji_propozycja.csv reguly_indywidualne_propozycja.csv
+```
+
+Import zatrzymuje się i niczego nie zapisuje, jeśli brakuje którejś z 63 funkcji, kolor jest
+inny niż green/yellow/orange, reguła nie ma uzasadnienia albo składnika nie ma
+w bazie. Ponowne uruchomienie nadpisuje istniejące reguły wartościami z pliku.
