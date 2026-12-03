@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard'
 import Loading from './pages/Loading'
 import Report from './pages/Report'
 import Scanner from './pages/Scanner'
+import Auth from './pages/Auth'
 
 function App() {
     return (
@@ -15,6 +16,7 @@ function App() {
                 <Route path="/analiza" element={<Loading />} />
                 <Route path="/raport" element={<Report />} />
                 <Route path="/skaner" element={<Scanner />} />
+                <Route path="/logowanie" element={<Auth />} />
             </Routes>
             <Footer />
         </div>

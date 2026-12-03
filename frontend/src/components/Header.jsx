@@ -60,12 +60,19 @@ function Header() {
                         <span>Nowe skanowanie</span>
                     </Link>
 
-                    <div className="flex items-center gap-2.5 pl-1.5 py-1 pr-3 rounded-full bg-surface-container hover:bg-surface-container-high transition-colors cursor-pointer border border-outline-variant/30">
+                    {/* <div className="flex items-center gap-2.5 pl-1.5 py-1 pr-3 rounded-full bg-surface-container hover:bg-surface-container-high transition-colors cursor-pointer border border-outline-variant/30">
                         <span className="text-label-md font-label-md text-on-surface">Anna</span>
                         <span className="material-symbols-outlined text-[16px] text-on-surface-variant">
                             keyboard_arrow_down
                         </span>
-                    </div>
+                    </div> */}
+                    <Link
+                        to="/logowanie"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-primary hover:bg-primary-container text-on-primary text-sm font-semibold transition-colors"
+                    >
+                        <span className="material-symbols-outlined text-lg">person</span>
+                        Zaloguj się
+                    </Link>
                 </div>
             </div>
         </header>
