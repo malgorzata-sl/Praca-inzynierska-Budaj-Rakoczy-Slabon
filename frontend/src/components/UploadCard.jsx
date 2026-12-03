@@ -22,7 +22,7 @@ function UploadCard({ onPick, onFile }) {
                         Wgraj zdjęcie z dysku
                     </h3>
                     <p className="text-body-sm font-body-sm text-on-surface-variant mt-1.5 leading-snug">
-                        Przeciągnij i upuść zdjęcie etykiety (JPG, PNG, HEIC).
+                        Przeciągnij zdjęcie etykiety tutaj albo wybierz je z dysku (JPG, PNG, HEIC).
                     </p>
                 </div>
             </div>

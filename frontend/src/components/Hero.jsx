@@ -3,12 +3,14 @@ import UploadCard from './UploadCard'
 import CameraModal from './CameraModal'
 import ScanPreviewModal from './ScanPreviewModal'
 import ProductDefineModal from './ProductDefineModal'
+import { useNavigate } from 'react-router-dom'
 
 function Hero() {
     const inputRef = useRef(null)
     const [preview, setPreview] = useState(null)
     const [step, setStep] = useState(null) // null | 'camera' | 'scan' | 'define'
     const [source, setSource] = useState('file') // 'file' | 'camera'
+    const navigate = useNavigate()
 
     function handleFile(f) {
         if (!f || !f.type.startsWith('image/')) return
@@ -37,6 +39,7 @@ function Hero() {
         console.log('Zapisany produkt:', product)
         //produkt + składniki do backendu / Supabase
         setStep(null)
+        navigate('/analiza', { state: { product, imageUrl: preview } })
     }
 
     return (
@@ -47,11 +50,8 @@ function Hero() {
             <div className="relative z-10 max-w-3xl space-y-3">
                 <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-secondary-container/40 text-secondary text-label-md font-label-md border border-secondary-fixed/40">
                     <span className="material-symbols-outlined text-[16px]">verified_user</span>
-                    <span className="font-medium">Baza zweryfikowana dermatologicznie</span>
+                    <span className="font-medium">Baza składników INCI</span>
                 </div>
-                <p className="text-label-lg font-label-lg text-secondary tracking-wide font-medium">
-                    Witaj ponownie, Anno ✨
-                </p>
                 <h1 className="text-display-lg font-display-lg text-on-surface tracking-tight leading-tight">
                     Twój osobisty asystent świadomej pielęgnacji cery
                 </h1>
@@ -78,7 +78,7 @@ function Hero() {
                         <div>
                             <h3 className="text-headline-sm font-headline-sm font-semibold">Zeskanuj skład INCI</h3>
                             <p className="text-body-sm font-body-sm text-on-secondary/80 mt-1.5 leading-snug">
-                                Aparat komputera lub kamery na żywo z natychmiastowym rozpoznawaniem tekstu OCR.
+                                Zeskanuj etykietę kamerą i od razu zobacz rozpoznany skład.
                             </p>
                         </div>
                     </div>

@@ -11,7 +11,7 @@ function Footer() {
                     </div>
                     <span className="hidden sm:inline-block text-outline-variant">•</span>
                     <p className="text-body-sm font-body-sm text-on-surface-variant">
-                        © 2025 SkiN. Świadoma pielęgnacja i bezpieczny skład kosmetyków.
+                         SkiN. Świadoma pielęgnacja i bezpieczny skład kosmetyków.
                     </p>
                 </div>
                 <nav className="flex flex-wrap items-center justify-center gap-6 text-label-sm font-label-sm">

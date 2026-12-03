@@ -1,3 +1,5 @@
+import { NavLink, Link } from 'react-router-dom'
+
 function Header() {
     return (
         <header className="bg-surface/80 backdrop-blur-md top-0 sticky z-50 shadow-sm">
@@ -18,10 +20,23 @@ function Header() {
                     </a>
 
                     <nav className="hidden md:flex items-center gap-6">
-                        <a className="text-primary font-semibold border-b-2 border-primary pb-1 text-label-lg font-label-lg" href="#">Panel główny</a>
-                        <a className="text-on-surface-variant hover:text-on-surface font-medium transition-colors text-label-lg font-label-lg" href="#">Skaner INCI</a>
-                        <a className="text-on-surface-variant hover:text-on-surface font-medium transition-colors text-label-lg font-label-lg" href="#">Moje analizy</a>
-                        <a className="text-on-surface-variant hover:text-on-surface font-medium transition-colors text-label-lg font-label-lg" href="#">Ulubione</a>
+                        {[
+                            ['/', 'Panel główny'],
+                            ['/skaner', 'Skaner INCI'],
+                        ].map(([to, label]) => (
+                            <NavLink
+                                key={to}
+                                to={to}
+                                end={to === '/'}
+                                className={({ isActive }) =>
+                                    isActive
+                                        ? 'text-primary font-semibold border-b-2 border-primary pb-1 text-label-lg font-label-lg'
+                                        : 'text-on-surface-variant hover:text-on-surface font-medium transition-colors text-label-lg font-label-lg'
+                                }
+                            >
+                                {label}
+                            </NavLink>
+                        ))}
                     </nav>
                 </div>
 
@@ -37,10 +52,13 @@ function Header() {
                         />
                     </div>
 
-                    <button className="hidden sm:inline-flex items-center gap-2 bg-primary hover:bg-primary-container text-on-primary px-4 py-2 rounded-xl text-label-lg font-label-lg font-medium shadow-sm transition-all">
+                    <Link
+                        to="/skaner"
+                        className="hidden sm:inline-flex items-center gap-2 bg-primary hover:bg-primary-container text-on-primary px-4 py-2 rounded-xl text-label-lg font-label-lg font-medium shadow-sm transition-all"
+                    >
                         <span className="material-symbols-outlined text-[18px]">photo_camera</span>
                         <span>Nowe skanowanie</span>
-                    </button>
+                    </Link>
 
                     <div className="flex items-center gap-2.5 pl-1.5 py-1 pr-3 rounded-full bg-surface-container hover:bg-surface-container-high transition-colors cursor-pointer border border-outline-variant/30">
                         <span className="text-label-md font-label-md text-on-surface">Anna</span>

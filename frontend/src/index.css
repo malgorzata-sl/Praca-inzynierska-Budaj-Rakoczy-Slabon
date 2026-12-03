@@ -38,3 +38,7 @@
     --color-botanical-600: #3d7a58;
     --color-botanical-700: #2d5c42;
 }
+
+html {
+    scrollbar-gutter: stable;
+}
