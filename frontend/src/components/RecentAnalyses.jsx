@@ -61,11 +61,11 @@ function RecentAnalyses() {
                 <div>
                     <h2 className="text-headline-md font-headline-md text-on-surface font-semibold">Ostatnie analizy</h2>
                     <p className="text-body-sm font-body-sm text-on-surface-variant mt-0.5">
-                        Szczegółowy wgląd w Twoje ostatnio weryfikowane kosmetyki
+                        Szczegółowy wgląd w ostatnio weryfikowane kosmetyki
                     </p>
                 </div>
                 <div className="flex items-center gap-3">
-                    <div className="inline-flex p-1 bg-surface-container rounded-xl text-label-md font-label-md">
+                    {/* <div className="inline-flex p-1 bg-surface-container rounded-xl text-label-md font-label-md">
                         <button className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-secondary font-semibold shadow-xs">
                             Wszystkie
                         </button>
@@ -76,7 +76,7 @@ function RecentAnalyses() {
                     <a className="hidden lg:inline-flex items-center gap-1.5 text-label-md font-label-md text-primary hover:text-primary-container font-semibold transition-colors pl-2" href="#">
                         <span>Zobacz pełną historię</span>
                         <span className="material-symbols-outlined text-[16px]">chevron_right</span>
-                    </a>
+                    </a> */}
                 </div>
             </div>
 

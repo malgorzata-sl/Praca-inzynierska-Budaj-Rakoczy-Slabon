@@ -43,25 +43,16 @@ function ProductDefineModal({ isOpen, onClose, onBack, onSave, ingredientsCount 
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-inverse-surface/40 overflow-y-auto"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-inverse-surface/40 backdrop-blur-sm overflow-y-auto"
             onClick={onClose}
         >
             <div
-                className="relative w-full max-w-2xl bg-surface-container-lowest rounded-3xl border border-outline-variant/40 shadow-2xl custom-warm-shadow overflow-hidden my-8"
+                className="relative w-full max-w-3xl min-h-[680px] flex flex-col bg-surface-container-lowest rounded-3xl border border-outline-variant/40 shadow-2xl custom-warm-shadow overflow-hidden my-8"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Nagłówek */}
                 <div className="flex items-start justify-between p-6 sm:p-8 pb-4 border-b border-outline-variant/20 bg-surface-container-low/60">
                     <div className="space-y-1">
-                        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-secondary-container/60 text-secondary text-label-sm font-label-sm font-semibold mb-1 border border-secondary-fixed">
-                            <span
-                                className="material-symbols-outlined text-[14px]"
-                                style={{ fontVariationSettings: "'FILL' 1" }}
-                            >
-                                check_circle
-                            </span>
-                            <span>Zeskanowano skład kosmetyku!</span>
-                        </div>
                         <h2 className="text-headline-md font-headline-md text-on-surface font-semibold tracking-tight">
                             Zdefiniuj zeskanowany kosmetyk
                         </h2>
@@ -81,7 +72,7 @@ function ProductDefineModal({ isOpen, onClose, onBack, onSave, ingredientsCount 
                 </div>
 
                 {/* Formularz */}
-                <form onSubmit={handleSubmit} className="p-6 sm:p-8 space-y-5">
+                <form onSubmit={handleSubmit} className="flex-1 flex flex-col p-6 sm:p-8 space-y-5">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div className="space-y-1.5">
                             <label className="text-label-sm font-label-sm font-semibold text-on-surface flex items-center gap-1">
@@ -116,7 +107,7 @@ function ProductDefineModal({ isOpen, onClose, onBack, onSave, ingredientsCount 
                         <label className="text-label-sm font-label-sm font-semibold text-on-surface">
                             Kategoria produktu
                         </label>
-                        <div className="flex flex-wrap gap-2">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                             {categories.map((c) => {
                                 const active = category === c
                                 return (
@@ -124,12 +115,10 @@ function ProductDefineModal({ isOpen, onClose, onBack, onSave, ingredientsCount 
                                         key={c}
                                         type="button"
                                         onClick={() => setCategory(c)}
-                                        className={`px-3 py-1.5 rounded-xl border text-label-sm font-label-sm flex items-center gap-1.5 cursor-pointer transition-colors ${active
-                                                ? 'border-primary bg-primary-fixed/40 text-on-primary-fixed-variant font-semibold'
-                                                : 'border-outline-variant/40 bg-surface-container-low hover:bg-surface-container text-on-surface-variant font-medium'
+                                        className={`w-full h-9 justify-center px-3 rounded-xl border text-label-sm font-label-sm flex items-center gap-1.5 cursor-pointer transition-colors ${active ? 'border-primary bg-primary-fixed/40 text-on-primary-fixed-variant font-semibold'
+                                            : 'border-outline-variant/40 bg-surface-container-low hover:bg-surface-container text-on-surface-variant font-medium'
                                             }`}
                                     >
-                                        {active && <span className="material-symbols-outlined text-[16px]">check</span>}
                                         {c}
                                     </button>
                                 )
@@ -146,26 +135,23 @@ function ProductDefineModal({ isOpen, onClose, onBack, onSave, ingredientsCount 
                             {times.map((t) => {
                                 const active = selectedTimes.includes(t.id)
                                 return (
-                                    <label
+                                    <button
                                         key={t.id}
-                                        className={`flex items-center gap-2 p-2.5 rounded-xl border cursor-pointer transition-colors ${active
-                                                ? 'border-primary bg-primary-fixed/20'
-                                                : 'border-outline-variant/40 bg-surface-container-low hover:bg-surface-container-high/60'
+                                        type="button"
+                                        aria-pressed={active}
+                                        onClick={() => setSelectedTimes(toggle(selectedTimes, t.id))}
+                                        className={`flex items-center justify-center gap-2 h-9 px-3 rounded-xl border cursor-pointer transition-colors ${active
+                                            ? 'border-primary bg-primary-fixed/20'
+                                            : 'border-outline-variant/40 bg-surface-container-low hover:bg-surface-container-high/60'
                                             }`}
                                     >
-                                        <input
-                                            type="checkbox"
-                                            checked={active}
-                                            onChange={() => setSelectedTimes(toggle(selectedTimes, t.id))}
-                                            className="rounded text-primary focus:ring-primary/20"
-                                        />
                                         <span className={`material-symbols-outlined text-[18px] ${active ? 'text-primary' : 'text-outline'}`}>
                                             {t.icon}
                                         </span>
                                         <span className={`text-label-sm font-label-sm ${active ? 'font-semibold text-primary' : 'font-medium text-on-surface'}`}>
                                             {t.label}
                                         </span>
-                                    </label>
+                                    </button>
                                 )
                             })}
                         </div>
@@ -176,7 +162,7 @@ function ProductDefineModal({ isOpen, onClose, onBack, onSave, ingredientsCount 
                         <label className="text-label-sm font-label-sm font-semibold text-on-surface">
                             Główny cel pielęgnacyjny
                         </label>
-                        <div className="flex flex-wrap gap-2">
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                             {goals.map((g) => {
                                 const active = selectedGoals.includes(g.label)
                                 return (
@@ -184,9 +170,9 @@ function ProductDefineModal({ isOpen, onClose, onBack, onSave, ingredientsCount 
                                         key={g.label}
                                         type="button"
                                         onClick={() => setSelectedGoals(toggle(selectedGoals, g.label))}
-                                        className={`px-3 py-1 rounded-lg border text-label-sm font-label-sm flex items-center gap-1 cursor-pointer transition-colors ${active
-                                                ? 'border-secondary-fixed bg-secondary-container/60 text-secondary font-semibold'
-                                                : 'border-outline-variant/40 bg-surface-container-low text-on-surface-variant font-medium hover:bg-surface-container'
+                                        className={`w-full justify-center px-3 py-1.5 rounded-xl border text-label-sm font-label-sm flex items-center gap-1.5 cursor-pointer transition-colors ${active
+                                            ? 'border-secondary-fixed bg-secondary-container/60 text-secondary font-semibold'
+                                            : 'border-outline-variant/40 bg-surface-container-low text-on-surface-variant font-medium hover:bg-surface-container'
                                             }`}
                                     >
                                         <span className="material-symbols-outlined text-[14px]">{g.icon}</span>
@@ -199,40 +185,43 @@ function ProductDefineModal({ isOpen, onClose, onBack, onSave, ingredientsCount 
 
                     {/* Ulubione */}
                     <div className="pt-2 border-t border-outline-variant/20">
-                        <label className="flex items-center gap-2.5 cursor-pointer">
-                            <input
-                                type="checkbox"
-                                checked={favorite}
-                                onChange={(e) => setFavorite(e.target.checked)}
-                                className="w-4 h-4 rounded text-primary focus:ring-primary/20"
-                            />
+                        <button
+                            type="button"
+                            role="switch"
+                            aria-checked={favorite}
+                            onClick={() => setFavorite(!favorite)}
+                            className="flex items-center gap-2.5 cursor-pointer group"
+                        >
                             <span
-                                className="material-symbols-outlined text-[18px] text-primary"
-                                style={{ fontVariationSettings: "'FILL' 1" }}
+                                className={`material-symbols-outlined text-[24px] transition-all group-hover:scale-110 ${favorite ? 'text-primary' : 'text-outline'}`}
+                                style={{ fontVariationSettings: `'FILL' ${favorite ? 1 : 0}` }}
                             >
                                 favorite
                             </span>
                             <span className="text-body-sm font-body-sm text-on-surface font-medium">
                                 Dodaj od razu do ulubionych kosmetyków
                             </span>
-                        </label>
+                        </button>
                     </div>
+
+                    {/* Rozpychacz: spycha przyciski na dół */}
+                    <div className="flex-1" />
 
                     {/* Przyciski */}
                     <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-outline-variant/20">
                         <button
                             type="button"
                             onClick={onBack}
-                            className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-outline-variant/50 hover:bg-surface-container text-on-surface-variant font-label-lg text-label-lg font-medium transition-colors text-center cursor-pointer flex items-center justify-center gap-1.5"
+                            className="w-full sm:w-auto px-3 py-2 rounded-xl border border-outline-variant/50 hover:bg-surface-container text-on-surface-variant text-label-sm font-label-sm font-medium transition-colors text-center cursor-pointer flex items-center justify-center gap-1.5"
                         >
                             <span className="material-symbols-outlined text-[18px]">arrow_back</span>
                             Wróć do skanu
                         </button>
                         <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
-                            <span className="hidden md:inline text-xs text-outline">Krok 2 z 2: Definicja produktu</span>
+                            <span className="hidden md:inline text-xs text-outline whitespace-nowrap">Krok 2 z 2: Definicja produktu</span>
                             <button
                                 type="submit"
-                                className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-primary hover:bg-primary-container text-on-primary font-label-lg text-label-lg font-semibold shadow-md custom-hover-lift transition-all flex items-center justify-center gap-2 cursor-pointer"
+                                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-primary hover:bg-primary-container text-on-primary text-label-sm font-label-sm font-semibold shadow-md custom-hover-lift transition-all flex items-center justify-center gap-2 cursor-pointer"
                             >
                                 <span>Zapisz i zobacz raport INCI</span>
                                 <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
