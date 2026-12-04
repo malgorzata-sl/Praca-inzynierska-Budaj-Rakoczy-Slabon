@@ -1,4 +1,6 @@
 import { NavLink, Link } from 'react-router-dom'
+// TODO: podmienić na prawdziwy stan zalogowania, gdy będzie backend
+const isLoggedIn = true
 
 function Header() {
     return (
@@ -23,6 +25,7 @@ function Header() {
                         {[
                             ['/', 'Panel główny'],
                             ['/skaner', 'Skaner INCI'],
+                            ...(isLoggedIn ? [['/ulubione', 'Ulubione'], ['/historia', 'Historia']] : []),
                         ].map(([to, label]) => (
                             <NavLink
                                 key={to}
