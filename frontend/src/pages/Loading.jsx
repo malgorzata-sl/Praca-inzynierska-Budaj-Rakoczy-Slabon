@@ -33,13 +33,13 @@ function Loading() {
         <main className="flex-grow flex items-center justify-center px-6 py-12">
             <div className="w-full max-w-lg bg-surface-container-lowest rounded-3xl border border-outline-variant/30 custom-warm-shadow p-8 space-y-6">
                 <div className="flex items-center gap-4">
-                    {state.imageUrl && (
+                    {/* {state.imageUrl && (
                         <img
                             src={state.imageUrl}
                             alt="Zeskanowana etykieta"
                             className="w-16 h-16 rounded-xl object-cover border border-outline-variant/30"
                         />
-                    )}
+                    )} */}
                     <div>
                         <h1 className="text-headline-sm font-headline-sm text-on-surface font-semibold">
                             Analizujemy skład produktu

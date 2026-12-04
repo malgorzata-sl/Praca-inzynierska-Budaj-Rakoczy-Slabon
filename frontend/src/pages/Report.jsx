@@ -16,7 +16,7 @@ function Report() {
     // wejście na adres bez skanu: wróć na stronę główną
     if (!state) return <Navigate to="/" replace />
 
-    const { product, imageUrl } = state
+    const { product, /* imageUrl */ } = state
     const report = sampleReport // później: odpowiedź z backendu
 
     return (
@@ -64,7 +64,7 @@ function Report() {
                 </div>
             </div>
 
-            <ProductCard product={product} imageUrl={imageUrl} report={report} />
+            <ProductCard product={product} report={report} />
             <AiSummary summary={report.summary} />
             <StatsTiles ingredients={report.ingredients} />
 
