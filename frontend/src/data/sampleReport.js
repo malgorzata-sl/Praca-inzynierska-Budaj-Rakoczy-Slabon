@@ -2,7 +2,10 @@
 export const levels = {
     safe: { label: 'Bezpieczny', dot: '#6E9A80', bg: '#EAF1EC', text: '#3F5F4E' },
     caution: { label: 'Umiarkowany', dot: '#D1A23F', bg: '#FAF0DA', text: '#7A5A14' },
-    harmful: { label: 'Ryzykowny', dot: '#C2554E', bg: '#F8E3E0', text: '#8C3B36' },
+    harmful: { label: 'Ryzykowny', dot: '#D9822B', bg: '#FCEBD9', text: '#8A4A12' },
+    unknown: { label: 'Nierozpoznany', dot: '#9A8F8F', bg: '#F0EDE9', text: '#534343' },
+    nodata: { label: 'Brak danych', dot: '#9A8F8F', bg: '#F0EDE9', text: '#534343' },
+    unknown: { label: 'Nierozpoznany', dot: '#9A8F8F', bg: '#F0EDE9', text: '#534343' },
 }
 
 export const sampleReport = {

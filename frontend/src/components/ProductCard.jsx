@@ -2,7 +2,7 @@ import { levels } from '../data/sampleReport'
 
 function ProductCard({ product, imageUrl, report }) {
     const activeCount = report.ingredients.filter((i) => i.active).length
-    const badges = [...(product.goals || []), `${activeCount} składników aktywnych`]
+    const badges = [...(product.goals || []), ...(activeCount > 0 ? [`${activeCount} składników aktywnych`] : [])]
 
     return (
         <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/40 p-6 md:p-8 custom-warm-shadow flex flex-col gap-6">

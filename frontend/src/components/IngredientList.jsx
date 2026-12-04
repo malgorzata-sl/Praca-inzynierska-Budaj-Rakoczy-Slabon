@@ -77,8 +77,7 @@ function IngredientList({ ingredients }) {
             <div className="space-y-3">
                 {shown.map((i) => {
                     const l = levels[i.level]
-                    const tag = i.level === 'safe' ? (i.active ? 'Składnik aktywny' : 'Bazowy') : null
-
+                    const tag = i.active ? 'Składnik aktywny' : null 
                     return (
                         <div
                             key={i.name}
@@ -91,8 +90,7 @@ function IngredientList({ ingredients }) {
                                         <span className="text-headline-sm font-headline-sm font-semibold text-on-surface">
                                             {i.name}
                                         </span>
-                                        <span className="text-body-sm font-body-sm text-outline">({i.namePl})</span>
-                                        {tag && (
+                                        {i.namePl && <span className="text-body-sm font-body-sm text-outline">({i.namePl})</span>}                                        {tag && (
                                             <span
                                                 className="px-2 py-0.5 rounded-full text-label-sm font-label-sm font-semibold"
                                                 style={

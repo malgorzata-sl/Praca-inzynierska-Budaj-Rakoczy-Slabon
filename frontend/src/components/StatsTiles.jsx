@@ -5,7 +5,7 @@ function StatsTiles({ ingredients }) {
         { label: 'Łącznie składników', value: ingredients.length, icon: 'format_list_bulleted', color: '#534343', bg: '#FFFFFF' },
         { label: 'Bezpieczne', value: count('safe'), icon: 'check_circle', color: '#3F5F4E', bg: '#F3F7F4' },
         { label: 'Wymagające uwagi', value: count('caution'), icon: 'warning', color: '#7A5A14', bg: '#FCF7EC' },
-        { label: 'Ryzykowne', value: count('harmful'), icon: 'dangerous', color: '#8C3B36', bg: '#FBF1EF' },
+        { label: 'Ryzykowne', value: count('harmful'), icon: 'dangerous', color: '#8A4A12', bg: '#FDF3E7' },
     ]
 
     return (
