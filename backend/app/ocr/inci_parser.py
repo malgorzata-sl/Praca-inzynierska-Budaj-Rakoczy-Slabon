@@ -122,7 +122,7 @@ class INCIParser:
         # 1. Odcięcie nagłówka
         matches = list(self.HEADER_REGEX.finditer(full_text))
         if matches:
-            ingredients_text = full_text[matches[-1].end():]
+            ingredients_text = full_text[matches[0].end():]
         else:
             ingredients_text = full_text
 
