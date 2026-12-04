@@ -1,30 +1,92 @@
-from ocr_engine import CosmeticOCR
-from inci_parser import INCIParser
+import sys
+from pathlib import Path
 
-# Tymczasowa baza wiedzy
+OCR_DIR = Path(__file__).resolve().parent
+if str(OCR_DIR) not in sys.path:
+    sys.path.insert(0, str(OCR_DIR))
+
+from inci_parser import INCIParser
+from ocr_engine import CosmeticOCR
+from scorer import evaluate_product
+
+# Tymczasowa mikrobaza
 MOCK_DB = {
-    "AQUA": {"funkcja": "Rozpuszczalnik", "ocena": "Bezpieczny"},
-    "GLYCERIN": {"funkcja": "Humektant (nawilża)", "ocena": "Bezpieczny"},
-    "NIACINAMIDE": {"funkcja": "Witamina B3, reguluje sebum", "ocena": "Bardzo dobry"},
-    "PARFUM": {"funkcja": "Kompozycja zapachowa", "ocena": "Potencjalny alergen"}
+    "AQUA": {
+        "color": "green",
+        "functions": "Solvent",
+        "reason": "Bezpieczny rozpuszczalnik",
+    },
+    "CETYL PALMITATE":{
+        "color": "yellow",
+        "functions": "Bez znaczenia to test",
+        "reason": "Bo nie ma dżemu",
+    },
+
+    "GLYCERIN": {
+        "color": "green",
+        "functions": "Humectant, Moisturising",
+        "reason": "Nawilża skórę",
+    },
+    "NIACINAMIDE": {
+        "color": "green",
+        "functions": "Skin conditioning, Smoothing",
+        "reason": "Wzmacnia barierę hydrolipidową",
+    },
+    "CETEARYL ALCOHOL": {
+        "color": "green",
+        "functions": "Emollient, Emulsifying",
+        "reason": "Bezpieczny alkohol tłuszczowy",
+    },
+    "PHENOXYETHANOL": {
+        "color": "yellow",
+        "functions": "Preservative",
+        "reason": "Dozwolony konserwant w ograniczonym stężeniu",
+    },
+    "PARFUM": {
+        "color": "orange",
+        "functions": "Masking",
+        "reason": "Potencjalny alergen zapachowy",
+    },
 }
 
-if __name__ == "__main__":
+
+def analyze_image(image_path: str | Path) -> dict:
     ocr = CosmeticOCR()
     parser = INCIParser(MOCK_DB)
 
-    # Podmień na ścieżkę do swojego zdjęcia testowego
-    sciezka_zdjecia = "zdjecie.jpg" 
+    raw_lines = ocr.extract_text(image_path)
+    ingredients, ocr_confidence = parser.clean_and_split(raw_lines)
+    matched = parser.match_with_database(ingredients)
+    evaluation = evaluate_product(matched, ocr_confidence)
+
+    return {
+        "raw_lines": [line["text"] for line in raw_lines],
+        "ocr_confidence": ocr_confidence,
+        **evaluation,
+    }
+
+
+if __name__ == "__main__":
+    sciezka_zdjecia = OCR_DIR / "proba4.jpg.jpg"
 
     print("1. Skanowanie zdjęcia...")
-    surowe_linie = ocr.extract_text(sciezka_zdjecia)
+    wynik = analyze_image(sciezka_zdjecia)
 
-    print("2. Parsowanie tekstu...")
-    skladniki, pewnosc_ocr = parser.clean_and_split(surowe_linie)
-    print(f"Średnia pewność OCR: {pewnosc_ocr * 100:.1f}%")
+    print("\n2. Surowy tekst odczytany przez OCR:")
+    print(wynik["raw_lines"])
 
-    print("3. Wyszukiwanie w bazie...")
-    wyniki = parser.match_with_database(skladniki)
+    print("\n3. Dopasowane składniki:")
+    for item in wynik["ingredients_scored"]:
+        info = item["info"] or {}
+        pkt = f"{item['points']} pkt" if item["points"] is not None else "brak"
+        kolor = item["color"] or "unknown"
+        funkcje = info.get("functions", "-")
+        print(
+            f"- Odczytano: {item['detected']} -> Baza: {item['matched_inci']} ({item['match_type']}) "
+            f"| Kolor: {kolor} ({pkt}) | Funkcje: {funkcje}"
+        )
 
-    for w in wyniki:
-        print(f"- Odczytano: {w['detected']} -> Baza: {w['matched_inci']} ({w['match_type']}) | Info: {w['info']}")
+    print("\n4. Podsumowanie produktu:")
+    print(f"Ocena produktu: {wynik['product_score']}/100 pkt")
+    print(f"Poprawność analizy: {wynik['analysis_accuracy']}%")
+    print(f"Rozkład kolorów: {wynik['counts']}")
