@@ -2,32 +2,30 @@ import { useRef, useState } from 'react'
 import ReactCrop from 'react-image-crop'
 import 'react-image-crop/dist/ReactCrop.css'
 
-const rawIngredients = [
-    { name: 'Aqua', tone: 'ok' },
-    { name: 'Niacinamide', tone: 'ok' },
-    { name: 'Glycerin', tone: 'ok' },
-    { name: 'Ceramide NP', tone: 'ok' },
-    { name: 'Sodium Hyaluronate', tone: 'ok' },
-    { name: 'Panthenol', tone: 'ok' },
-    { name: 'Sodium Benzoate', tone: 'warn' },
-    { name: 'Citric Acid', tone: 'warn' },
-]
-
-const recognized = [
-    { name: 'Aqua (Woda oczyszczona)', conf: 99, dot: 'bg-botanical-600' },
-    { name: 'Niacinamide (Wit. B3)', conf: 99, dot: 'bg-botanical-600' },
-    { name: 'Ceramide NP', conf: 98, dot: 'bg-botanical-600' },
-    { name: 'Sodium Hyaluronate', conf: 98, dot: 'bg-botanical-600' },
-    { name: 'Glycerin', conf: 99, dot: 'bg-botanical-600' },
-    { name: 'Panthenol (Wit. B5)', conf: 99, dot: 'bg-botanical-600' },
-    { name: 'Citric Acid (Regulator pH)', conf: 96, dot: 'bg-amber-500' },
-]
-
-const tones = {
-    ok: 'bg-emerald-100 text-emerald-900',
-    warn: 'bg-amber-100 text-amber-900',
+// przykładowa baza: nazwa INCI -> [nazwa wyświetlana, pewność dopasowania]
+const BASE = {
+    'aqua': ['Aqua (Woda oczyszczona)', 99],
+    'niacinamide': ['Niacinamide (Wit. B3)', 99],
+    'glycerin': ['Glycerin', 99],
+    'ceramide np': ['Ceramide NP', 98],
+    'sodium hyaluronate': ['Sodium Hyaluronate', 98],
+    'panthenol': ['Panthenol (Wit. B5)', 99],
+    'citric acid': ['Citric Acid (Regulator pH)', 94],
 }
 
+const INITIAL_TEXT =
+    'Aqua, Niacinamide, Glycerin, Ceramide NP, Sodium Hyaluronate, Panthenol, Sodium Benzoate, Citric Acid'
+
+const parse = (t) =>
+    t
+        .replace(/^\s*ingredients\s*:/i, '')
+        .split(',')
+        .map((s) => s.trim().replace(/\.$/, ''))
+        .filter(Boolean)
+
+// wspólne style kafelków
+const tile = 'bg-surface-container-low border border-outline-variant/50 rounded-xl'
+const tileBtn = `${tile} flex items-center justify-center gap-2 px-4 py-2.5 text-body-sm font-body-sm text-on-surface hover:bg-primary/5 hover:border-primary hover:text-primary transition-all cursor-pointer`
 async function getCroppedBlob(image, crop) {
     const scaleX = image.naturalWidth / image.width
     const scaleY = image.naturalHeight / image.height
@@ -55,7 +53,14 @@ function ScanPreviewModal({ isOpen, onClose, onRetry, imageUrl, onCropped, onCon
     const [crop, setCrop] = useState()
     const [completedCrop, setCompletedCrop] = useState(null)
 
+    const [text, setText] = useState(INITIAL_TEXT)
+    const [draft, setDraft] = useState(INITIAL_TEXT)
+    const [editing, setEditing] = useState(false)
+
     if (!isOpen) return null
+
+    const found = parse(text).map((n) => ({ n, hit: BASE[n.toLowerCase()] }))
+    const okCount = found.filter((f) => f.hit).length
 
     async function saveCrop() {
         if (!imgRef.current || !completedCrop?.width || !completedCrop?.height) return
@@ -72,54 +77,58 @@ function ScanPreviewModal({ isOpen, onClose, onRetry, imageUrl, onCropped, onCon
         setCompletedCrop(null)
     }
 
+    function toggleEdit() {
+        if (editing) {
+            setText(draft)
+        } else {
+            setDraft(text)
+        }
+        setEditing(!editing)
+    }
+
     return (
         <div
-            className="fixed inset-0 z-50 bg-[#1c1817]/60 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-y-auto"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-inverse-surface/40 backdrop-blur-sm overflow-y-auto"
             onClick={onClose}
         >
             <div
-                className="bg-surface rounded-3xl shadow-2xl border border-white/60 max-w-5xl w-full overflow-hidden flex flex-col my-auto"
-                onClick={(e) => e.stopPropagation()}
+                className="relative w-full max-w-4xl min-h-[640px] flex flex-col bg-surface-container-lowest rounded-3xl border border-outline-variant/40 shadow-2xl custom-warm-shadow overflow-hidden my-auto"                onClick={(e) => e.stopPropagation()}
             >
                 {/* Nagłówek */}
-                <div className="px-7 py-5 bg-white border-b border-[#ece6de] flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-2xl bg-botanical-100 text-botanical-700 flex items-center justify-center">
-                            <span className="material-symbols-outlined text-2xl">document_scanner</span>
+                <div className="flex items-start justify-between gap-4 px-6 sm:px-8 py-6 border-b border-outline-variant/30 bg-surface-container-low">
+                    <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-3">
+                            <h2 className="text-headline-md font-headline-md text-on-surface font-semibold tracking-tight">
+                                Podgląd skanu i weryfikacja tekstu OCR
+                            </h2>
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold text-[#3F5F4E]">
+                                Sukces (98% pewności)
+                            </span>
                         </div>
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <h2 className="text-xl font-bold text-[#2b2725] tracking-tight">
-                                    Podgląd skanu i weryfikacja tekstu OCR
-                                </h2>
-                                <span className="bg-botanical-100 text-botanical-700 text-xs font-semibold px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-botanical-600 animate-pulse"></span>
-                                    Sukces (98% pewności)
-                                </span>
-                            </div>
-                            <p className="text-xs text-[#736c68] mt-0.5">
-                                Porównaj zdjęcie ze zdekodowaną listą składników przed zapisem lub edycją.
-                            </p>
-                        </div>
+                        <p className="text-body-sm font-body-sm text-on-surface-variant leading-relaxed max-w-lg">
+                            Porównaj zdjęcie z odczytaną listą składników. Jeśli coś się nie zgadza, popraw tekst przed
+                            przejściem dalej.
+                        </p>
                     </div>
                     <button
+                        type="button"
+                        aria-label="Zamknij"
                         onClick={onClose}
-                        className="w-9 h-9 rounded-full bg-surface-low hover:bg-surface-container text-[#6e6865] hover:text-[#2b2725] flex items-center justify-center transition-colors"
+                        className="w-9 h-9 rounded-xl bg-surface-container hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface flex items-center justify-center transition-colors shrink-0 cursor-pointer"
                     >
-                        <span className="material-symbols-outlined text-xl">close</span>
+                        <span className="material-symbols-outlined text-[20px]">close</span>
                     </button>
                 </div>
 
                 {/* Treść */}
-                <div className="p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 bg-surface">
+                <div className="flex-1 px-6 sm:px-8 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
                     {/* Lewa kolumna: zdjęcie */}
-                    <div className="lg:col-span-5 flex flex-col gap-3">
-                        <span className="text-xs font-bold uppercase tracking-wider text-[#6e6865] flex items-center gap-1.5">
-                            <span className="material-symbols-outlined text-base text-brand-700">image</span>
+                    <div className="lg:col-span-5 space-y-2">
+                        <p className="text-label-sm font-label-sm font-semibold text-on-surface">
                             Wgrane zdjęcie etykiety
-                        </span>
+                        </p>
 
-                        <div className="relative rounded-2xl overflow-hidden border border-[#dfd9d1] bg-[#1a1716] shadow-inner flex items-center justify-center p-2">
+                        <div className={`${tile} overflow-hidden flex items-center justify-center p-2 min-h-[240px]`}>
                             {isCropping ? (
                                 <ReactCrop
                                     crop={crop}
@@ -142,37 +151,26 @@ function ScanPreviewModal({ isOpen, onClose, onRetry, imageUrl, onCropped, onCon
                             )}
                         </div>
 
-                        <div className="bg-white rounded-xl p-3 border border-[#eae4dc] flex items-center justify-between text-xs">
+                        <div className="grid grid-cols-2 gap-2 pt-1">
                             {isCropping ? (
                                 <>
-                                    <button
-                                        onClick={cancelCrop}
-                                        className="text-[#5c5652] hover:underline font-semibold"
-                                    >
+                                    <button type="button" onClick={cancelCrop} className={tileBtn}>
+                                        <span className="material-symbols-outlined text-[16px]">close</span>
                                         Anuluj
                                     </button>
-                                    <button
-                                        onClick={saveCrop}
-                                        className="bg-brand-700 hover:bg-brand-800 text-white font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1"
-                                    >
-                                        <span className="material-symbols-outlined text-sm">check</span>
+                                    <button type="button" onClick={saveCrop} className={tileBtn}>
+                                        <span className="material-symbols-outlined text-[16px]">check</span>
                                         Zapisz kadr
                                     </button>
                                 </>
                             ) : (
                                 <>
-                                    <button
-                                        onClick={() => setIsCropping(true)}
-                                        className="text-brand-700 hover:underline font-semibold flex items-center gap-0.5"
-                                    >
-                                        <span className="material-symbols-outlined text-sm">crop</span>
+                                    <button type="button" onClick={() => setIsCropping(true)} className={tileBtn}>
+                                        <span className="material-symbols-outlined text-[16px]">crop</span>
                                         Zmień kadr
                                     </button>
-                                    <button
-                                        onClick={onRetry}
-                                        className="text-brand-700 hover:underline font-semibold flex items-center gap-0.5"
-                                    >
-                                        <span className="material-symbols-outlined text-sm">refresh</span>
+                                    <button type="button" onClick={onRetry} className={tileBtn}>
+                                        <span className="material-symbols-outlined text-[16px]">refresh</span>
                                         Wybierz inne
                                     </button>
                                 </>
@@ -181,86 +179,113 @@ function ScanPreviewModal({ isOpen, onClose, onRetry, imageUrl, onCropped, onCon
                     </div>
 
                     {/* Prawa kolumna: tekst i składniki */}
-                    <div className="lg:col-span-7 flex flex-col gap-3">
-                        <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold uppercase tracking-wider text-[#6e6865] flex items-center gap-1.5">
-                                <span className="material-symbols-outlined text-base text-botanical-600">spellcheck</span>
-                                Zeskanowany tekst &amp; rozpoznane składniki
-                            </span>
-                            <button className="text-xs text-brand-700 hover:text-brand-900 font-semibold flex items-center gap-1">
-                                <span className="material-symbols-outlined text-sm">edit_note</span>
-                                Edytuj tekst OCR
-                            </button>
-                        </div>
-
-                        <div className="bg-white rounded-2xl p-4 border border-[#eae4dc] shadow-sm">
-                            <div className="pb-2 mb-2 border-b border-[#f1ede7]">
-                                <span className="text-[11px] font-semibold text-[#8c8581] uppercase tracking-wider">
-                                    Surowy ciąg odczytany z etykiety
-                                </span>
-                            </div>
-                            <div className="font-mono text-xs leading-relaxed text-[#3a3533] bg-surface-low p-3 rounded-xl border border-[#ece6de] max-h-24 overflow-y-auto select-text">
-                                <span className="text-[#8c8581]">INGREDIENTS: </span>
-                                {rawIngredients.map((i, idx) => (
-                                    <span key={i.name}>
-                                        <mark className={`${tones[i.tone]} rounded px-1 py-0.5`}>{i.name}</mark>
-                                        {idx < rawIngredients.length - 1 ? ', ' : '.'}
+                    <div className="lg:col-span-7 space-y-5">
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-between gap-3">
+                                <p className="text-label-sm font-label-sm font-semibold text-on-surface">
+                                    Surowy tekst odczytany z etykiety
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={toggleEdit}
+                                    className="text-label-sm font-label-sm font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                                >
+                                    <span className="material-symbols-outlined text-[18px]">
+                                        {editing ? 'check' : 'edit'}
                                     </span>
-                                ))}
+                                    <span>{editing ? 'Zapisz tekst' : 'Edytuj tekst OCR'}</span>
+                                </button>
                             </div>
+
+                            {editing ? (
+                                <textarea
+                                    value={draft}
+                                    onChange={(e) => setDraft(e.target.value)}
+                                    spellCheck={false}
+                                    autoFocus
+                                    className="w-full min-h-[110px] p-3 rounded-xl border border-primary bg-white font-mono text-body-sm leading-7 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/15"
+                                />
+                            ) : (
+                                <div className={`${tile} p-4 font-mono text-body-sm leading-6 text-on-surface-variant`}>
+                                    <span className="text-outline">INGREDIENTS:</span>{' '}
+                                        {found.map((f, idx) => (
+                                            <span key={`${f.n}-${idx}`}>
+                                                <span className="whitespace-nowrap">
+                                                    <span className="px-1.5 py-0.5 rounded-md bg-white text-on-surface border border-outline-variant/60">
+                                                        {f.n}
+                                                    </span>
+                                                    {idx < found.length - 1 ? ',' : '.'}
+                                                </span>
+                                                {' '}
+                                            </span>
+                                        ))}
+                                </div>
+                            )}
                         </div>
 
-                        <div className="bg-white rounded-2xl p-4 border border-[#eae4dc] shadow-sm">
-                            <div className="pb-2 mb-2 border-b border-[#f1ede7] flex items-center gap-2">
-                                <span className="text-xs font-bold text-[#2b2725]">
-                                    Zidentyfikowane składniki w bazie SkiN
-                                </span>
-                                <span className="text-[11px] bg-brand-50 text-brand-800 font-semibold px-2 py-0.5 rounded-full">
-                                    {recognized.length}/{rawIngredients.length} dopasowano
+                        <div className="space-y-2">
+                            <div className="flex items-center justify-between gap-3">
+                                <p className="text-label-sm font-label-sm font-semibold text-on-surface">
+                                    Rozpoznane składniki w bazie SkiN
+                                </p>
+                                <span className="text-label-sm font-label-sm text-outline">
+                                    {okCount}/{found.length} dopasowano
                                 </span>
                             </div>
-                            <div className="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto pr-1">
-                                {recognized.map((r) => (
-                                    <div
-                                        key={r.name}
-                                        className="flex items-center justify-between p-2 rounded-xl bg-surface-low hover:bg-surface-container border border-[#ece6de] text-xs transition-colors"
-                                    >
-                                        <div className="flex items-center gap-1.5 truncate">
-                                            <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${r.dot}`}></span>
-                                            <span className="font-medium text-[#2b2725] truncate">{r.name}</span>
-                                        </div>
-                                        <span className="text-[10px] text-botanical-700 font-semibold bg-botanical-50 px-1.5 py-0.5 rounded">
-                                            {r.conf}%
-                                        </span>
-                                    </div>
-                                ))}
+                            <div className="max-h-[236px] overflow-y-auto pr-1">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    {found.map((f, idx) =>
+                                        f.hit ? (
+                                            <div
+                                                key={`${f.n}-${idx}`}
+                                                className={`${tile} px-4 py-3 flex items-center justify-between gap-2`}
+                                            >
+                                                <span className="text-body-sm font-body-sm truncate text-on-surface">
+                                                    {f.hit[0]}
+                                                </span>
+                                                <span className="text-xs text-outline">{f.hit[1]}%</span>
+                                            </div>
+                                        ) : (
+                                            <div
+                                                key={`${f.n}-${idx}`}
+                                                className="px-4 py-3 rounded-xl flex items-center justify-between gap-2 bg-white border border-dashed border-outline/60"
+                                            >
+                                                <span className="text-body-sm font-body-sm truncate text-on-surface">
+                                                    {f.n}
+                                                </span>
+                                                <span className="text-xs text-outline whitespace-nowrap">
+                                                    {/* Brak w bazie */}
+                                                </span>
+                                            </div>
+                                        )
+                                    )}
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 {/* Stopka */}
-                <div className="px-7 py-4 bg-white border-t border-[#ece6de] flex flex-col sm:flex-row items-center justify-between gap-3">
-                    <div className="flex items-center gap-2 w-full sm:w-auto">
-                        <button
-                            onClick={onRetry}
-                            className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[#dfd9d1] hover:bg-surface-low text-xs font-semibold text-[#5c5652] transition-colors flex items-center justify-center gap-1.5"
-                        >
-                            <span className="material-symbols-outlined text-base">arrow_back</span>
-                            Powtórz skanowanie
-                        </button>
-                        <button className="w-full sm:w-auto px-4 py-2.5 rounded-xl border border-[#dfd9d1] hover:bg-surface-low text-xs font-semibold text-[#5c5652] transition-colors flex items-center justify-center gap-1.5">
-                            <span className="material-symbols-outlined text-base">edit</span>
-                            Popraw skład ręcznie
-                        </button>
-                    </div>
+                <div className="px-6 sm:px-8 py-5 border-t border-outline-variant/30 flex flex-col-reverse sm:flex-row items-center justify-between gap-3">
+                    <button
+                        type="button"
+                        onClick={onRetry}
+                        className="w-full sm:w-auto px-3 py-2 rounded-xl border border-outline-variant/50 hover:bg-surface-container text-on-surface-variant text-label-sm font-label-sm font-medium transition-colors text-center cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                        <span className="material-symbols-outlined text-[18px]">arrow_back</span>
+                        Powtórz skanowanie
+                    </button>
                     <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
-                        <span className="hidden md:inline text-xs text-[#8c8581]">
+                        <span className="hidden md:inline text-xs text-outline whitespace-nowrap">
                             Krok 1 z 2: Weryfikacja skanu
                         </span>
-                        <button onClick={onConfirm} className="w-full sm:w-auto bg-brand-700 hover:bg-brand-800 text-white text-xs font-bold px-6 py-2.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2">
+                        <button
+                            type="button"
+                            onClick={onConfirm}
+                            className="w-full sm:w-auto px-4 py-2 rounded-xl bg-primary hover:bg-primary-container text-on-primary text-label-sm font-label-sm font-semibold shadow-md custom-hover-lift transition-all flex items-center justify-center gap-2 cursor-pointer"
+                        >
                             <span>Zatwierdź i zdefiniuj produkt</span>
-                            <span className="material-symbols-outlined text-base">arrow_forward</span>
+                            <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
                         </button>
                     </div>
                 </div>
