@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends
 
 from app.colors import ingredient_color
 from app.db import get_connection
-from app.matching import build_name_index, match_ingredients, recognition_percent
+from app.matching import build_name_index, match_ingredients
 from app.models.analysis import AnalysisRequest, AnalysisResponse, IngredientResult
 
 router = APIRouter()
@@ -69,4 +69,4 @@ def analyze_ingredients(
                 reason=reason,
             )
         )
-    return AnalysisResponse(recognition_percent=recognition_percent(matches), ingredients=results)
+    return AnalysisResponse(ingredients=results)

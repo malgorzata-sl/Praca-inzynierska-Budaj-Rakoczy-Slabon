@@ -6,7 +6,6 @@ from app.matching import (
     find_ingredient,
     match_ingredients,
     normalize_name,
-    recognition_percent,
 )
 
 NAME_INDEX = build_name_index([
@@ -72,13 +71,3 @@ def test_match_ingredients_keeps_label_names_and_order():
         ("Xyzol", None),
         ("Glycerin", "GLYCERIN"),
     ]
-
-
-def test_recognition_percent_counts_matched_names():
-    matches = [("Aqua", "AQUA"), ("Xyzol", None), ("Glycerin", "GLYCERIN")]
-
-    assert recognition_percent(matches) == 67
-
-
-def test_recognition_percent_is_zero_for_empty_list():
-    assert recognition_percent([]) == 0

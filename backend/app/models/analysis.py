@@ -16,5 +16,4 @@ class IngredientResult(BaseModel):
 
 
 class AnalysisResponse(BaseModel):
-    recognition_percent: int
     ingredients: list[IngredientResult]

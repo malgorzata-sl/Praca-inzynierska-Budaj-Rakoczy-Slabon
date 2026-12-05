@@ -16,11 +16,9 @@ def analyze(ingredients, is_leave_on=True):
     return response.json()
 
 
-def test_analysis_returns_colors_functions_and_recognition():
-    result = analyze(["Aqua (Water)", "Glycerin", "Parfum", "Xyzol"])
+def test_analysis_returns_colors_and_functions():
+    aqua, glycerin, parfum, unknown = analyze(["Aqua (Water)", "Glycerin", "Parfum", "Xyzol"])["ingredients"]
 
-    assert result["recognition_percent"] == 75
-    aqua, glycerin, parfum, unknown = result["ingredients"]
     assert aqua["label_name"] == "Aqua (Water)"
     assert aqua["inci"] == "AQUA"
     assert glycerin["color"] == "green"
@@ -46,7 +44,7 @@ def test_analysis_uses_milder_colors_for_rinse_off_product():
 
 
 def test_analysis_of_empty_list():
-    assert analyze([]) == {"recognition_percent": 0, "ingredients": []}
+    assert analyze([]) == {"ingredients": []}
 
 
 def test_analysis_rejects_request_without_product_type():

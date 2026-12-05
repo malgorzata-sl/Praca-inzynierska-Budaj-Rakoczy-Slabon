@@ -37,10 +37,3 @@ def find_ingredient(label_name: str, name_index: dict[str, str]) -> str | None:
 
 def match_ingredients(label_names: list[str], name_index: dict[str, str]) -> list[tuple[str, str | None]]:
     return [(label_name, find_ingredient(label_name, name_index)) for label_name in label_names]
-
-
-def recognition_percent(matches: list[tuple[str, str | None]]) -> int:
-    if not matches:
-        return 0
-    matched = sum(1 for _, inci_name in matches if inci_name is not None)
-    return round(100 * matched / len(matches))
