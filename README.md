@@ -85,3 +85,14 @@ python -m app.import_colors kolory_funkcji_propozycja.csv reguly_indywidualne_pr
 Import zatrzymuje się i niczego nie zapisuje, jeśli brakuje którejś z 63 funkcji, kolor jest
 inny niż green/yellow/orange, reguła nie ma uzasadnienia albo składnika nie ma
 w bazie. Ponowne uruchomienie nadpisuje istniejące reguły wartościami z pliku.
+
+## Analiza składu (API)
+
+`POST /analysis` przyjmuje listę nazw z etykiety i rodzaj produktu (`is_leave_on`: `true` –
+zostaje na skórze, `false` – spłukiwany). Zwraca procent rozpoznanych nazw oraz dla każdego
+składnika nazwę INCI, funkcje, kolor (green, yellow, orange, grey – brak danych) i uzasadnienie.
+Po uruchomieniu backendu dokumentacja i formularz do testów są pod http://localhost:8000/docs.
+
+```
+{"ingredients": ["Aqua (Water)", "Glycerin", "Parfum"], "is_leave_on": true}
+```
