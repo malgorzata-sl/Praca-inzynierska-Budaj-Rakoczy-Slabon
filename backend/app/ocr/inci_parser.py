@@ -67,6 +67,29 @@ class INCIParser:
         text = re.sub(r"(?<=[a-zA-Z])(?=C\d{1,2}-\d{1,2}\b)", " ", text)
         return text
 
+    DOT_SEPARATOR = re.compile(r"\s+[A-ZĄĆĘŁŃÓŚŹŻ0-9]{2,}")
+
+    def _split_outside_parentheses(self, text: str) -> list[str]:
+        """Dzieli po , ; • · oraz po kropce przed wielką literą, ale nie w środku nawiasów:
+        'PARFUM (FRAGRANCE, LIMONENE)' zostaje jednym składnikiem."""
+        parts, buffer, depth = [], [], 0
+        for index, char in enumerate(text):
+            if char == "(":
+                depth += 1
+            elif char == ")":
+                depth = max(0, depth - 1)
+            is_separator = depth == 0 and (
+                char in ",;•·"
+                or (char == "." and self.DOT_SEPARATOR.match(text, index + 1))
+            )
+            if is_separator:
+                parts.append("".join(buffer))
+                buffer = []
+            else:
+                buffer.append(char)
+        parts.append("".join(buffer))
+        return [part for part in parts if part.strip()]
+
     def _normalize_token(self, token: str) -> str:
         item = token.replace("<NUM_COMMA>", ",").strip(" .:-*•\t\n")
         item = self.HEADER_REGEX.sub("", item).strip(" .:-*")
@@ -135,8 +158,15 @@ class INCIParser:
         # 3. Ochrona przecinków wewnątrz związków
         ingredients_text = re.sub(r"(\d)[,\.](\d)", r"\1<NUM_COMMA>\2", ingredients_text)
 
-        # 4. Podział po przecinkach, średnikach itp.
-        raw_tokens = re.split(r"[,;•·]+|\.(?=\s+[A-ZĄĆĘŁŃÓŚŹŻ0-9]{2,})", ingredients_text)
+        # 3b. OCR czasem czyta przecinki jako kropki: bez przecinków, za to z wieloma ". " traktujemy kropkę jak separator
+        if ingredients_text.count(",") < 2 and len(re.findall(r"\.\s+[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9]", ingredients_text)) >= 3:
+            ingredients_text = re.sub(r"\.\s+(?=[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż0-9])", ", ", ingredients_text)
+
+        # 4. Podział po przecinkach, średnikach itp. (tylko poza nawiasami)
+        if ingredients_text.count("(") != ingredients_text.count(")"):
+            # OCR zgubił nawias - bez tego cała reszta listy skleiłaby się w jeden składnik
+            ingredients_text = ingredients_text.replace("(", " ").replace(")", " ")
+        raw_tokens = self._split_outside_parentheses(ingredients_text)
 
         preliminary_list = []
         for raw_token in raw_tokens:
@@ -213,6 +243,12 @@ class INCIParser:
 
         return candidates
 
+    @staticmethod
+    def _numbers_compatible(detected: str, db_name: str) -> bool:
+        """Jeśli nazwa w bazie zawiera numer (CI 77891, PEG-40), odczytany numer musi być identyczny."""
+        db_numbers = re.findall(r"\d+", db_name)
+        return not db_numbers or db_numbers == re.findall(r"\d+", detected)
+
     def _find_prefix_match(self, cand: str) -> str | None:
         """Dopasowuje składniki, którym OCR uciął końcówki wyrazów (np. 'CETY PALMITATE' -> 'CETYL PALMITATE')."""
         cand_words = cand.split()
@@ -249,6 +285,8 @@ class INCIParser:
             # 1. Dokładne dopasowanie (exact)
             for cand in candidates:
                 norm_cand = self._normalize_ocr_typos(cand)
+                if norm_cand not in self.kb and norm_cand + "." in self.kb:
+                    norm_cand += "."
                 if norm_cand in self.kb:
                     matched_results.append({
                         "detected": raw,
@@ -280,7 +318,10 @@ class INCIParser:
                 name for name in self.known_ingredients
                 if abs(len(name) - len(best_cand)) <= 4
             ]
-            close = get_close_matches(best_cand, length_filtered, n=1, cutoff=0.78)
+            close = [
+                name for name in get_close_matches(best_cand, length_filtered, n=5, cutoff=0.78)
+                if self._numbers_compatible(best_cand, name)
+            ][:1]
 
             if close:
                 best_match = close[0]
