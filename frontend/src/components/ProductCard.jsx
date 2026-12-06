@@ -1,20 +1,15 @@
 import { levels } from '../data/sampleReport'
 
-function ProductCard({ product, imageUrl, report }) {
-    const activeCount = report.ingredients.filter((i) => i.active).length
-    const badges = [...(product.goals || []), ...(activeCount > 0 ? [`${activeCount} składników aktywnych`] : [])]
+function ProductCard({ product, report }) {
+    const leaveOnBadge =
+        product.leaveOn === false
+            ? { text: 'Zmywalny', icon: 'shower' }
+            : { text: 'Zostaje na skórze', icon: 'spa' }
+    const badges = [leaveOnBadge, ...(product.goals || []).map((g) => ({ text: g, icon: 'check' }))]
 
     return (
         <div className="bg-surface-container-lowest rounded-2xl border border-outline-variant/40 p-6 md:p-8 custom-warm-shadow flex flex-col gap-6">
             <div className="flex flex-col md:flex-row gap-6 items-start">
-                {imageUrl && (
-                    <img
-                        src={imageUrl}
-                        alt="Zdjęcie etykiety"
-                        className="w-28 h-28 rounded-xl object-cover border border-outline-variant/30 shrink-0"
-                    />
-                )}
-
                 <div className="flex-1 space-y-3 w-full">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-container/40 text-secondary text-label-sm font-label-sm">
@@ -45,11 +40,11 @@ function ProductCard({ product, imageUrl, report }) {
                     <div className="flex flex-wrap gap-1.5 pt-1">
                         {badges.map((b) => (
                             <span
-                                key={b}
+                                key={b.text}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-label-sm font-label-sm bg-surface-container-low text-on-surface-variant border border-outline-variant/30"
                             >
-                                <span className="material-symbols-outlined text-xs text-secondary">check</span>
-                                {b}
+                                <span className="material-symbols-outlined text-xs text-secondary">{b.icon}</span>
+                                {b.text}
                             </span>
                         ))}
                     </div>

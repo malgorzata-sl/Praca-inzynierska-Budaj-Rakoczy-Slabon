@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 // import { sampleReport } from '../data/sampleReport'
 import ProductCard from '../components/ProductCard'
 import StatsTiles from '../components/StatsTiles'
@@ -16,7 +16,7 @@ function Report() {
 
     // wejście na adres bez skanu: wróć na stronę główną
     // if (!state) return <Navigate to="/" replace />
-    if (!state?.report) return <Navigate to="/" replace />
+    // if (!state?.report) return <Navigate to="/" replace />
 
     const { product, report } = state
 
@@ -73,12 +73,10 @@ function Report() {
                 <div className="lg:col-span-8">
                     <IngredientList ingredients={report.ingredients} />
                 </div>
-                <aside className="lg:col-span-4 space-y-6"> 
-                    <aside className="lg:col-span-4 space-y-6">
-                        <UsageGuide product={product} />
-                        <ColorLegend />
-                        <Disclaimer />
-                    </aside>
+                <aside className="lg:col-span-4 space-y-6">
+                    <UsageGuide product={product} />
+                    <ColorLegend />
+                    <Disclaimer />
                 </aside>
             </div>
         </main>
