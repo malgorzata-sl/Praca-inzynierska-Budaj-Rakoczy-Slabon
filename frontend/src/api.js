@@ -26,29 +26,28 @@ const functionsPl = {
 }
 
 // Przykładowa odpowiedź w formacie uzgodnionym z zespołem
+// Przykładowa odpowiedź w formacie backendu (AnalysisResponse)
 const mockResponse = {
-    ocr: { text: 'AQUA, GLYCERIN, CERAMIDE NP, ...', confidence: 0.94 },
-    summary:
-        'Produkt zawiera zrównoważoną kompozycję humektantów oraz emolientów odbudowujących płaszcz lipidowy naskórka. Wykryto 1 konserwant oraz śladowy składnik zapachowy.',
+    recognition_percent: 94,
     ingredients: [
-        { inci: 'Aqua', functions: ['Solvent'], color: 'green', reason: null, is_care: false, matched: true },
-        { inci: 'Glycerin', functions: ['Humectant', 'Skin conditioning'], color: 'green', reason: null, is_care: true, matched: true },
-        { inci: 'Ceramide NP', functions: ['Skin conditioning'], color: 'green', reason: null, is_care: true, matched: true },
-        { inci: 'Sodium Hyaluronate', functions: ['Humectant'], color: 'green', reason: null, is_care: true, matched: true },
-        { inci: 'Niacinamide', functions: ['Skin conditioning'], color: 'green', reason: null, is_care: true, matched: true },
-        { inci: 'Squalane', functions: ['Emollient'], color: 'green', reason: null, is_care: true, matched: true },
-        { inci: 'Tocopherol', functions: ['Antioxidant'], color: 'green', reason: null, is_care: true, matched: true },
-        { inci: 'Panthenol', functions: ['Skin conditioning', 'Soothing'], color: 'green', reason: null, is_care: true, matched: true },
-        { inci: 'Cetearyl Alcohol', functions: ['Emollient', 'Emulsifying'], color: 'green', reason: null, is_care: false, matched: true },
-        { inci: 'Phenoxyethanol', functions: ['Preservative'], color: 'yellow', reason: 'Dopuszczalny do 1% w UE; przy bardzo wrażliwej skórze może podrażniać.', is_care: false, matched: true },
-        { inci: 'Citric Acid', functions: ['Buffering'], color: 'yellow', reason: null, is_care: false, matched: true },
-        { inci: 'Parfum', functions: ['Masking'], color: 'orange', reason: 'Częsta przyczyna podrażnień i alergii przy skórze wrażliwej.', is_care: false, matched: true },
-        { inci: 'Hexylene Glycol', functions: ['Solvent'], color: null, reason: null, is_care: false, matched: true },
-        { inci: 'Xyz Test Ingredient', functions: [], color: null, reason: null, is_care: false, matched: false },
+        { label_name: 'AQUA', inci: 'Aqua', matched: true, functions: ['Solvent'], color: 'green', reason: null },
+        { label_name: 'GLYCERIN', inci: 'Glycerin', matched: true, functions: ['Humectant', 'Skin conditioning'], color: 'green', reason: null },
+        { label_name: 'CERAMIDE NP', inci: 'Ceramide NP', matched: true, functions: ['Skin conditioning'], color: 'green', reason: null },
+        { label_name: 'SODIUM HYALURONATE', inci: 'Sodium Hyaluronate', matched: true, functions: ['Humectant'], color: 'green', reason: null },
+        { label_name: 'NIACINAMIDE', inci: 'Niacinamide', matched: true, functions: ['Skin conditioning'], color: 'green', reason: null },
+        { label_name: 'SQUALANE', inci: 'Squalane', matched: true, functions: ['Emollient'], color: 'green', reason: null },
+        { label_name: 'TOCOPHEROL', inci: 'Tocopherol', matched: true, functions: ['Antioxidant'], color: 'green', reason: null },
+        { label_name: 'PANTHENOL', inci: 'Panthenol', matched: true, functions: ['Skin conditioning', 'Soothing'], color: 'green', reason: null },
+        { label_name: 'CETEARYL ALCOHOL', inci: 'Cetearyl Alcohol', matched: true, functions: ['Emollient', 'Emulsifying'], color: 'green', reason: null },
+        { label_name: 'PHENOXYETHANOL', inci: 'Phenoxyethanol', matched: true, functions: ['Preservative'], color: 'yellow', reason: 'Dopuszczalny do 1% w UE; przy bardzo wrażliwej skórze może podrażniać.' },
+        { label_name: 'CITRIC ACID', inci: 'Citric Acid', matched: true, functions: ['Buffering'], color: 'yellow', reason: null },
+        { label_name: 'PARFUM', inci: 'Parfum', matched: true, functions: ['Masking'], color: 'orange', reason: 'Częsta przyczyna podrażnień i alergii przy skórze wrażliwej.' },
+        { label_name: 'HEXYLENE GLYCOL', inci: 'Hexylene Glycol', matched: true, functions: ['Solvent'], color: 'gray', reason: null },
+        { label_name: 'XYZ TEST INGREDIENT', inci: null, matched: false, functions: [], color: 'gray', reason: null },
     ],
 }
 
-// Kolor z bazy -> poziom w raporcie. Szary / brak koloru = rozpoznany, ale brak danych.
+// Kolor z bazy -> poziom w raporcie. Szary = rozpoznany, ale brak danych.
 const colorToLevel = { green: 'safe', yellow: 'caution', orange: 'harmful', gray: 'nodata' }
 
 // TYMCZASOWO: ocenę liczymy tu z kolorów. Gdy backend zwróci własną, użyj jej.
@@ -70,7 +69,7 @@ function scoreLabel(score) {
 // Zamienia odpowiedź backendu na format używany przez ekrany
 function toReport(data) {
     const ingredients = data.ingredients.map((i) => ({
-        name: i.inci,
+        name: i.inci ?? i.label_name,
         namePl: '',
         role:
             i.matched === false
@@ -78,31 +77,29 @@ function toReport(data) {
                 : (i.functions || []).map((f) => functionsPl[f] || f).join(', ') || 'Brak danych',
         description: i.reason || '',
         level: i.matched === false ? 'unknown' : colorToLevel[i.color] || 'nodata',
-        active: Boolean(i.is_care),
     }))
     const score = computeScore(ingredients)
 
     return {
         score,
         scoreLabel: scoreLabel(score),
-        confidence: Math.round((data.ocr?.confidence ?? 0) * 100),
-        summary: data.summary || '',
+        confidence: data.recognition_percent ?? 0,
+        summary: '', // podsumowanie z LLM przyjdzie osobnym endpointem /api/summary
         ingredients,
     }
 }
 
-export async function analyzeLabel({ imageUrl, category }) {
+export async function analyzeLabel({ ingredients, isLeaveOn }) {
     if (USE_MOCK) {
         await new Promise((resolve) => setTimeout(resolve, 300))
         return toReport(mockResponse)
     }
 
-    const blob = await (await fetch(imageUrl)).blob()
-    const form = new FormData()
-    form.append('image', blob, 'etykieta.jpg')
-    form.append('category', category || '')
-
-    const response = await fetch(`${API_URL}/api/analyze`, { method: 'POST', body: form })
+    const response = await fetch(`${API_URL}/api/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ingredients, is_leave_on: isLeaveOn ?? true }),
+    })
     if (!response.ok) throw new Error(`Błąd serwera (${response.status})`)
     return toReport(await response.json())
 }

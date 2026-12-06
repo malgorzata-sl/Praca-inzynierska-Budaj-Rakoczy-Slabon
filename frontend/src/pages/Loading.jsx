@@ -27,7 +27,7 @@ function Loading() {
         const minDelay = new Promise((resolve) => setTimeout(resolve, 3000))
 
         Promise.all([
-            analyzeLabel({ imageUrl: state.imageUrl, category: state.product?.category }),
+            analyzeLabel({ ingredients: state.ingredients, isLeaveOn: state.product?.leaveOn }),
             minDelay,
         ])
             .then(([report]) => {

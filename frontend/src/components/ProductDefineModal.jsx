@@ -1,6 +1,13 @@
 import { useState } from 'react'
 
-const categories = ['Krem do twarzy', 'Serum', 'Tonik / Esencja', 'Żel do mycia', 'SPF', 'Inne']
+const categories = [
+    { name: 'Krem do twarzy', leaveOn: true },
+    { name: 'Serum', leaveOn: true },
+    { name: 'Tonik / Esencja', leaveOn: true },
+    { name: 'Żel do mycia', leaveOn: false },
+    { name: 'SPF', leaveOn: true },
+    { name: 'Inne', leaveOn: true },
+]
 
 const times = [
     { id: 'morning', label: 'Rano', icon: 'wb_sunny' },
@@ -35,6 +42,7 @@ function ProductDefineModal({ isOpen, onClose, onBack, onSave, ingredientsCount 
             name: name.trim(),
             brand: brand.trim(),
             category,
+            leaveOn: categories.find((c) => c.name === category)?.leaveOn ?? true,
             times: selectedTimes,
             goals: selectedGoals,
             favorite,
@@ -109,17 +117,17 @@ function ProductDefineModal({ isOpen, onClose, onBack, onSave, ingredientsCount 
                         </label>
                         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                             {categories.map((c) => {
-                                const active = category === c
+                                const active = category === c.name
                                 return (
                                     <button
-                                        key={c}
+                                        key={c.name}
                                         type="button"
-                                        onClick={() => setCategory(c)}
+                                        onClick={() => setCategory(c.name)}
                                         className={`w-full h-9 justify-center px-3 rounded-xl border text-label-sm font-label-sm flex items-center gap-1.5 cursor-pointer transition-colors ${active ? 'border-primary bg-primary-fixed/40 text-on-primary-fixed-variant font-semibold'
                                             : 'border-outline-variant/40 bg-surface-container-low hover:bg-surface-container text-on-surface-variant font-medium'
                                             }`}
                                     >
-                                        {c}
+                                        {c.name}
                                     </button>
                                 )
                             })}
