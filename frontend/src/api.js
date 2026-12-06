@@ -84,7 +84,8 @@ function toReport(data) {
         score,
         scoreLabel: scoreLabel(score),
         confidence: data.recognition_percent ?? 0,
-        summary: '', // podsumowanie z LLM przyjdzie osobnym endpointem /api/summary
+        summary: '',
+        raw: data.ingredients,
         ingredients,
     }
 }
@@ -102,4 +103,23 @@ export async function analyzeLabel({ ingredients, isLeaveOn }) {
     })
     if (!response.ok) throw new Error(`Błąd serwera (${response.status})`)
     return toReport(await response.json())
+}
+
+const mockSummary =
+    'Produkt zawiera zrównoważoną kompozycję humektantów oraz emolientów odbudowujących płaszcz lipidowy naskórka. Wykryto 1 konserwant oraz składnik zapachowy, na który warto zwrócić uwagę przy skórze wrażliwej.'
+
+export async function fetchSummary({ category, report }) {
+    if (USE_MOCK) {
+        await new Promise((resolve) => setTimeout(resolve, 1500))
+        return mockSummary
+    }
+
+    const response = await fetch(`${API_URL}/api/summary`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ category, ingredients: report.raw }),
+    })
+    if (!response.ok) throw new Error(`Błąd serwera (${response.status})`)
+    const data = await response.json()
+    return data.summary
 }

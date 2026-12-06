@@ -1,5 +1,6 @@
-import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { fetchSummary } from '../api'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 // import { sampleReport } from '../data/sampleReport'
 import ProductCard from '../components/ProductCard'
 import StatsTiles from '../components/StatsTiles'
@@ -13,10 +14,21 @@ function Report() {
     const { state } = useLocation()
     const navigate = useNavigate()
     const [favorite, setFavorite] = useState(state?.product?.favorite ?? false)
+    const [summary, setSummary] = useState({ status: 'loading', text: '' })
+
+    useEffect(() => {
+        if (!state?.report) return
+        let cancelled = false
+        fetchSummary({ category: state.product?.category, report: state.report })
+            .then((text) => !cancelled && setSummary({ status: 'done', text }))
+            .catch(() => !cancelled && setSummary({ status: 'error', text: '' }))
+        return () => {
+            cancelled = true
+        }
+    }, [state])
 
     // wejście na adres bez skanu: wróć na stronę główną
-    // if (!state) return <Navigate to="/" replace />
-    // if (!state?.report) return <Navigate to="/" replace />
+    if (!state?.report) return <Navigate to="/" replace />
 
     const { product, report } = state
 
@@ -66,8 +78,7 @@ function Report() {
             </div>
 
             <ProductCard product={product} report={report} />
-            <AiSummary summary={report.summary} />
-            <StatsTiles ingredients={report.ingredients} />
+            <AiSummary summary={summary.text} status={summary.status} />
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
                 <div className="lg:col-span-8">
