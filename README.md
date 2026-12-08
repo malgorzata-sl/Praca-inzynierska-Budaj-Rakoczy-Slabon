@@ -96,3 +96,20 @@ Po uruchomieniu backendu dokumentacja i formularz do testów są pod http://loca
 ```
 {"ingredients": ["Aqua (Water)", "Glycerin", "Parfum"], "is_leave_on": true}
 ```
+
+## Analiza zdjęcia etykiety
+
+- `POST /api/ocr` - zdjęcie etykiety (pole `file`, multipart/form-data). Zwraca surowy tekst,
+  pewność odczytu OCR i listę rozpoznanych składników z dopasowaniem do bazy.
+- `POST /api/match` - ręcznie poprawiony tekst (`{"text": "..."}`). Zwraca samą listę składników.
+- `GET /api/categories` - kategorie produktów z bazy (z informacją `is_leave_on`).
+- `POST /api/analyze` - składniki i kategoria produktu. Zwraca kolory składników,
+  ocenę 0-100 i pewność analizy.
+
+Opis wszystkich pól: `API-skanowania.md`.
+
+Ręczny test na zdjęciu z dysku, bez uruchamiania serwera:
+
+python -m app.ocr.test_pipeline sciezka/do/zdjecia.jpg
+
+Testy: python -m pytest tests/test_scan.py tests/test_scan_api.py tests/test_scorer.py
