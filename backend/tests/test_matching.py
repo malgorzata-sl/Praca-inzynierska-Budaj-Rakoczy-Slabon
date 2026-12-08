@@ -65,6 +65,20 @@ def test_find_ingredient_returns_none_for_unknown_name(label_name):
     assert find_ingredient(label_name, NAME_INDEX) is None
 
 
+def test_aliases_lead_to_official_inci_name():
+    name_index = build_name_index(["PARFUM", "AQUA"], [("FRAGRANCE", "PARFUM"), ("EAU", "AQUA")])
+
+    assert find_ingredient("Fragrance", name_index) == "PARFUM"
+    assert find_ingredient("Perfume (Fragrance)", name_index) == "PARFUM"
+    assert find_ingredient("Eau/Water", name_index) == "AQUA"
+
+
+def test_alias_does_not_replace_real_inci_name():
+    name_index = build_name_index(["AQUA", "WATER"], [("WATER", "AQUA")])
+
+    assert find_ingredient("Water", name_index) == "WATER"
+
+
 def test_match_ingredients_keeps_label_names_and_order():
     assert match_ingredients(["Aqua (Water)", "Xyzol", "Glycerin"], NAME_INDEX) == [
         ("Aqua (Water)", "AQUA"),

@@ -10,8 +10,10 @@ def normalize_name(name: str) -> str:
     return name.rstrip(". ")
 
 
-def build_name_index(inci_names: list[str]) -> dict[str, str]:
-    return {normalize_name(inci_name): inci_name for inci_name in inci_names}
+def build_name_index(inci_names: list[str], aliases: list[tuple[str, str]] | None = None) -> dict[str, str]:
+    name_index = {normalize_name(alias): inci_name for alias, inci_name in aliases or []}
+    name_index.update({normalize_name(inci_name): inci_name for inci_name in inci_names})
+    return name_index
 
 
 def candidate_names(label_name: str) -> list[str]:
