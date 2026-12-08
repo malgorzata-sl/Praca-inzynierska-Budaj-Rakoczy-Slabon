@@ -1,5 +1,5 @@
 import re
-from difflib import get_close_matches
+from difflib import SequenceMatcher, get_close_matches
 
 
 class INCIParser:
@@ -31,6 +31,13 @@ class INCIParser:
     def __init__(self, knowledge_base: dict):
         self.kb = {k.upper(): v for k, v in knowledge_base.items()}
         self.known_ingredients = list(self.kb.keys())
+
+    def _canonical(self, key: str) -> str:
+        """Nazwa INCI z bazy dla klucza znalezionego w bazie wiedzy (klucz może być aliasem)."""
+        info = self.kb.get(key)
+        if isinstance(info, dict) and info.get("inci_name"):
+            return info["inci_name"]
+        return key
 
     def _join_ocr_lines(self, ocr_lines: list[dict]) -> str:
         """Łączy linie z OCR, usuwając myślniki przeniesienia i scalając słowa ucięte na krawędzi."""
@@ -134,6 +141,11 @@ class INCIParser:
                     return [left] + self._split_glued_ingredients(right)
 
         return [token]
+
+    def parse_text(self, text: str) -> list[str]:
+        """Dzieli sam tekst (np. poprawiony ręcznie przez użytkownika) na składniki, bez OCR."""
+        lines = [{"text": line, "confidence": 1.0} for line in text.splitlines() if line.strip()]
+        return self.clean_and_split(lines)[0]
 
     def clean_and_split(self, ocr_lines: list[dict]) -> tuple[list[str], float]:
         if not ocr_lines:
@@ -244,6 +256,11 @@ class INCIParser:
         return candidates
 
     @staticmethod
+    def _similarity(detected: str, matched: str) -> float:
+        """Pewność dopasowania rozmytego (0-1), zawsze poniżej 1.0, bo 1.0 oznacza dokładne dopasowanie."""
+        return min(0.99, round(SequenceMatcher(None, detected, matched).ratio(), 2))
+
+    @staticmethod
     def _numbers_compatible(detected: str, db_name: str) -> bool:
         """Jeśli nazwa w bazie zawiera numer (CI 77891, PEG-40), odczytany numer musi być identyczny."""
         db_numbers = re.findall(r"\d+", db_name)
@@ -275,6 +292,30 @@ class INCIParser:
 
         return best_match
 
+    def match_names(self, names: list[str]) -> list[dict]:
+        """
+        Dopasowuje nazwy podane w dowolnej formie (np. wpisane ręcznie: 'Glycerol', 'aqua').
+        Normalizuje je tak jak parser, zachowuje kolejność i liczbę elementów, a puste nazwy
+        oznacza jako 'unknown'. Pole 'detected' zostaje takie, jak podał użytkownik.
+        """
+        normalized = [self._normalize_token(name) for name in names]
+        matched_by_index = iter(self.match_with_database([name for name in normalized if name]))
+        results = []
+        for original, name in zip(names, normalized):
+            if name:
+                result = next(matched_by_index)
+                result["detected"] = original
+            else:
+                result = {
+                    "detected": original,
+                    "matched_inci": None,
+                    "match_type": "unknown",
+                    "confidence": None,
+                    "info": None,
+                }
+            results.append(result)
+        return results
+
     def match_with_database(self, raw_ingredients: list[str]) -> list[dict]:
         matched_results = []
 
@@ -290,8 +331,9 @@ class INCIParser:
                 if norm_cand in self.kb:
                     matched_results.append({
                         "detected": raw,
-                        "matched_inci": norm_cand,
+                        "matched_inci": self._canonical(norm_cand),
                         "match_type": "exact",
+                        "confidence": 1.0,
                         "info": self.kb[norm_cand],
                     })
                     found = True
@@ -307,8 +349,9 @@ class INCIParser:
             if prefix_match:
                 matched_results.append({
                     "detected": raw,
-                    "matched_inci": prefix_match,
+                    "matched_inci": self._canonical(prefix_match),
                     "match_type": "fuzzy",
+                    "confidence": self._similarity(best_cand, prefix_match),
                     "info": self.kb[prefix_match],
                 })
                 continue
@@ -327,8 +370,9 @@ class INCIParser:
                 best_match = close[0]
                 matched_results.append({
                     "detected": raw,
-                    "matched_inci": best_match,
+                    "matched_inci": self._canonical(best_match),
                     "match_type": "fuzzy",
+                    "confidence": self._similarity(best_cand, best_match),
                     "info": self.kb[best_match],
                 })
             else:
@@ -336,6 +380,7 @@ class INCIParser:
                     "detected": raw,
                     "matched_inci": None,
                     "match_type": "unknown",
+                    "confidence": None,
                     "info": None,
                 })
 

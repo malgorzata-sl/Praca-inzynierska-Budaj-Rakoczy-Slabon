@@ -8,6 +8,10 @@ import numpy as np
 from paddleocr import PaddleOCR
 
 
+MIN_SIDE = 1200   # mniejsze zdjęcia powiększamy (drobne znaki, np. przecinki, giną przy małej rozdzielczości)
+MAX_SIDE = 2400   # większe (typowe zdjęcia z telefonu) zmniejszamy, bo bardzo spowalniają OCR
+
+
 class CosmeticOCR:
     def __init__(self):
         self.ocr = PaddleOCR(
@@ -16,29 +20,41 @@ class CosmeticOCR:
             enable_mkldnn=False,
         )
 
-    def _preprocess_image(self, image_path: str | Path) -> np.ndarray:
-        path = Path(image_path)
-        if not path.is_file():
-            raise FileNotFoundError(
-                f"Nie znaleziono pliku: {path.resolve()}\n"
-                f"Pliki w tym folderze: {[f.name for f in path.parent.iterdir()]}"
-            )
+    def _preprocess_image(self, source: str | Path | bytes) -> np.ndarray:
+        """Przyjmuje ścieżkę do pliku ALBO surowe bajty obrazu (plik przesłany z frontu)."""
+        if isinstance(source, (bytes, bytearray)):
+            if not source:
+                raise ValueError("Przesłany plik jest pusty")
+            img_bytes = np.frombuffer(source, dtype=np.uint8)
+            label = "przesłany obraz"
+        else:
+            path = Path(source)
+            if not path.is_file():
+                raise FileNotFoundError(
+                    f"Nie znaleziono pliku: {path.resolve()}\n"
+                    f"Pliki w tym folderze: {[f.name for f in path.parent.iterdir()]}"
+                )
+            img_bytes = np.fromfile(str(path), dtype=np.uint8)
+            label = str(path)
 
-
-        img_bytes = np.fromfile(str(path), dtype=np.uint8)
         img = cv2.imdecode(img_bytes, cv2.IMREAD_COLOR)
         if img is None:
-            raise ValueError(f"Nie udało się zdekodować obrazu: {path}")
+            raise ValueError(f"Nie udało się odczytać obrazu: {label}")
 
         h, w = img.shape[:2]
-        if max(h, w) < 1200:
-            scale = 1200 / max(h, w)
+        longest = max(h, w)
+        if longest < MIN_SIDE:
+            scale = MIN_SIDE / longest
             img = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+        elif longest > MAX_SIDE:
+            scale = MAX_SIDE / longest
+            img = cv2.resize(img, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
 
         return img
 
-    def extract_text(self, image_path: str | Path) -> list[dict]:
-        processed_img = self._preprocess_image(image_path)
+    def extract_text(self, source: str | Path | bytes) -> list[dict]:
+        """source: ścieżka do pliku albo bajty obrazu."""
+        processed_img = self._preprocess_image(source)
         result = self.ocr.ocr(processed_img)
         extracted_lines = []
 

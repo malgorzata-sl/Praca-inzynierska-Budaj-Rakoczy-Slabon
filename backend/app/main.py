@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import analysis
+from app.routers import analysis, scan
 
 app = FastAPI(title="INCI Analyzer API")
 
@@ -13,3 +13,4 @@ app.add_middleware(
 )
 
 app.include_router(analysis.router)
+app.include_router(scan.router)
