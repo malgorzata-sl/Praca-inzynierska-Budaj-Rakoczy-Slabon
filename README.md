@@ -97,6 +97,19 @@ Po uruchomieniu backendu dokumentacja i formularz do testów są pod http://loca
 {"ingredients": ["Aqua (Water)", "Glycerin", "Parfum"], "is_leave_on": true}
 ```
 
+## Podsumowanie AI (API)
+
+`POST /api/summary` przyjmuje nazwy składników i kategorię produktu (`category` albo
+`is_leave_on`). Funkcje i kolory składników są brane z bazy, a model Gemini
+(`gemini-4-hydrogen`, darmowy limit) pisze z nich 3-4 zdania po polsku. Model nie ocenia
+produktu. Zwraca `{"summary": "..."}`, a gdy model jest niedostępny – błąd 503.
+
+```
+{"ingredients": ["AQUA", "GLYCERIN", "PARFUM"], "category": "Krem do twarzy"}
+```
+
+Wymaga klucza z Google AI Studio w `backend/.env`: `GEMINI_API_KEY=...`.
+
 ## Analiza zdjęcia etykiety
 
 - `POST /api/ocr` - zdjęcie etykiety (pole `file`, multipart/form-data). Zwraca surowy tekst,

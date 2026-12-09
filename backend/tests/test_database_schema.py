@@ -34,6 +34,23 @@ def get_columns(table_name: str) -> set[str]:
     return {column_name for (column_name,) in rows}
 
 
+EXPECTED_CATEGORIES = {
+    ("Krem do twarzy", True),
+    ("Serum", True),
+    ("Tonik / Esencja", True),
+    ("Żel do mycia", False),
+    ("SPF", True),
+    ("Inne", True),
+}
+
+
+def test_product_categories_are_loaded():
+    with psycopg.connect(get_database_url(), connect_timeout=10) as connection:
+        rows = connection.execute("SELECT name, is_leave_on FROM product_categories").fetchall()
+
+    assert EXPECTED_CATEGORIES <= set(rows)
+
+
 def test_color_columns_exist():
     assert {"color", "is_care"} <= get_columns("functions")
     assert {"ingredient_id", "color_leave_on", "color_rinse_off", "reason"} <= get_columns(
