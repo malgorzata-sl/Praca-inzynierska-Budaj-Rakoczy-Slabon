@@ -1,5 +1,5 @@
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
-const USE_MOCK = true // zmień na false, gdy backend będzie gotowy
+const USE_MOCK_SUMMARY = true // zmień na false, gdy będzie /api/summary
 
 // Tłumaczenie funkcji z bazy (po angielsku) na polski. Brakujące zostają po angielsku.
 const functionsPl = {
@@ -25,101 +25,92 @@ const functionsPl = {
     'UV absorber': 'Pochłaniacz UV', 'UV filter': 'Filtr UV', 'Viscosity controlling': 'Regulator lepkości',
 }
 
-// Przykładowa odpowiedź w formacie uzgodnionym z zespołem
-// Przykładowa odpowiedź w formacie backendu (AnalysisResponse)
-const mockResponse = {
-    recognition_percent: 94,
-    ingredients: [
-        { label_name: 'AQUA', inci: 'Aqua', matched: true, functions: ['Solvent'], color: 'green', reason: null },
-        { label_name: 'GLYCERIN', inci: 'Glycerin', matched: true, functions: ['Humectant', 'Skin conditioning'], color: 'green', reason: null },
-        { label_name: 'CERAMIDE NP', inci: 'Ceramide NP', matched: true, functions: ['Skin conditioning'], color: 'green', reason: null },
-        { label_name: 'SODIUM HYALURONATE', inci: 'Sodium Hyaluronate', matched: true, functions: ['Humectant'], color: 'green', reason: null },
-        { label_name: 'NIACINAMIDE', inci: 'Niacinamide', matched: true, functions: ['Skin conditioning'], color: 'green', reason: null },
-        { label_name: 'SQUALANE', inci: 'Squalane', matched: true, functions: ['Emollient'], color: 'green', reason: null },
-        { label_name: 'TOCOPHEROL', inci: 'Tocopherol', matched: true, functions: ['Antioxidant'], color: 'green', reason: null },
-        { label_name: 'PANTHENOL', inci: 'Panthenol', matched: true, functions: ['Skin conditioning', 'Soothing'], color: 'green', reason: null },
-        { label_name: 'CETEARYL ALCOHOL', inci: 'Cetearyl Alcohol', matched: true, functions: ['Emollient', 'Emulsifying'], color: 'green', reason: null },
-        { label_name: 'PHENOXYETHANOL', inci: 'Phenoxyethanol', matched: true, functions: ['Preservative'], color: 'yellow', reason: 'Dopuszczalny do 1% w UE; przy bardzo wrażliwej skórze może podrażniać.' },
-        { label_name: 'CITRIC ACID', inci: 'Citric Acid', matched: true, functions: ['Buffering'], color: 'yellow', reason: null },
-        { label_name: 'PARFUM', inci: 'Parfum', matched: true, functions: ['Masking'], color: 'orange', reason: 'Częsta przyczyna podrażnień i alergii przy skórze wrażliwej.' },
-        { label_name: 'HEXYLENE GLYCOL', inci: 'Hexylene Glycol', matched: true, functions: ['Solvent'], color: 'gray', reason: null },
-        { label_name: 'XYZ TEST INGREDIENT', inci: null, matched: false, functions: [], color: 'gray', reason: null },
-    ],
+function errorMessage(status) {
+    if (status === 400) return 'Plik jest pusty.'
+    if (status === 413) return 'Zdjęcie jest za duże (maksymalnie 10 MB).'
+    if (status === 422) return 'Nieprawidłowe dane lub plik nie jest zdjęciem.'
+    if (status === 503) return 'Baza lub OCR są chwilowo niedostępne.'
+    return `Błąd serwera (${status})`
 }
 
-// Kolor z bazy -> poziom w raporcie. Szary = rozpoznany, ale brak danych.
-const colorToLevel = { green: 'safe', yellow: 'caution', orange: 'harmful', gray: 'nodata' }
-
-// TYMCZASOWO: ocenę liczymy tu z kolorów. Gdy backend zwróci własną, użyj jej.
-function computeScore(ingredients) {
-    const known = ingredients.filter((i) => i.level !== 'unknown' && i.level !== 'nodata')
-    if (known.length === 0) return 0
-    const points = { safe: 1, caution: 0.5, harmful: 0 }
-    const sum = known.reduce((acc, i) => acc + points[i.level], 0)
-    return Math.round((sum / known.length) * 100)
-}
-
-function scoreLabel(score) {
-    if (score >= 80) return 'Bardzo dobry skład'
-    if (score >= 60) return 'Dobry skład'
-    if (score >= 40) return 'Przeciętny skład'
-    return 'Słaby skład'
-}
-
-// Zamienia odpowiedź backendu na format używany przez ekrany
-function toReport(data) {
-    const ingredients = data.ingredients.map((i) => ({
-        name: i.inci ?? i.label_name,
-        namePl: '',
-        role:
-            i.matched === false
-                ? 'Brak w bazie'
-                : (i.functions || []).map((f) => functionsPl[f] || f).join(', ') || 'Brak danych',
-        description: i.reason || '',
-        level: i.matched === false ? 'unknown' : colorToLevel[i.color] || 'nodata',
-    }))
-    const score = computeScore(ingredients)
-
-    return {
-        score,
-        scoreLabel: scoreLabel(score),
-        confidence: data.recognition_percent ?? 0,
-        summary: '',
-        raw: data.ingredients,
-        ingredients,
+async function request(path, options) {
+    let response
+    try {
+        response = await fetch(`${API_URL}${path}`, options)
+    } catch {
+        throw new Error('Nie można połączyć się z serwerem. Sprawdź, czy backend jest uruchomiony.')
     }
+    if (!response.ok) throw new Error(errorMessage(response.status))
+    return response.json()
 }
 
-export async function analyzeLabel({ ingredients, isLeaveOn }) {
-    if (USE_MOCK) {
-        await new Promise((resolve) => setTimeout(resolve, 300))
-        return toReport(mockResponse)
-    }
-
-    const response = await fetch(`${API_URL}/api/analyze`, {
+function postJson(path, body) {
+    return request(path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ingredients, is_leave_on: isLeaveOn ?? true }),
+        body: JSON.stringify(body),
     })
-    if (!response.ok) throw new Error(`Błąd serwera (${response.status})`)
-    return toReport(await response.json())
+}
+
+// Krok 1: zdjęcie -> tekst + składniki
+export async function readLabel(blob) {
+    const form = new FormData()
+    form.append('file', blob, 'etykieta.jpg')
+    const data = await request('/api/ocr', { method: 'POST', body: form })
+    return {
+        text: data.text ?? '',
+        recognitionPercent: data.recognition_percent ?? 0,
+        ingredients: data.ingredients ?? [],
+        matchedCount: data.matched_count ?? 0,
+        totalCount: data.total_count ?? 0,
+    }
+}
+
+// Krok 1: po poprawieniu tekstu przez użytkownika
+export async function matchText(text) {
+    const data = await postJson('/api/match', { text })
+    return {
+        ingredients: data.ingredients ?? [],
+        matchedCount: data.matched_count ?? 0,
+        totalCount: data.total_count ?? 0,
+    }
+}
+
+function translateRole(role) {
+    if (!role) return ''
+    return role
+        .split(/\s*[,;]\s*/)
+        .map((f) => functionsPl[f] || f)
+        .join(', ')
+}
+
+// Raport z backendu jest już w formacie ekranów. Tu tylko tłumaczymy funkcje i zamieniamy null na puste wartości.
+export async function analyzeLabel({ ingredients, isLeaveOn, recognitionPercent }) {
+    const data = await postJson('/api/analyze', {
+        ingredients,
+        is_leave_on: isLeaveOn ?? true,
+        recognition_percent: recognitionPercent,
+    })
+    return {
+        ...data,
+        confidence: data.confidence ?? 0,
+        ingredients: data.ingredients.map((i) => ({
+            ...i,
+            namePl: i.namePl ?? '',
+            role: i.matched === false ? 'Brak w bazie' : translateRole(i.role) || 'Brak danych',
+            description: i.description ?? '',
+        })),
+    }
 }
 
 const mockSummary =
     'Produkt zawiera zrównoważoną kompozycję humektantów oraz emolientów odbudowujących płaszcz lipidowy naskórka. Wykryto 1 konserwant oraz składnik zapachowy, na który warto zwrócić uwagę przy skórze wrażliwej.'
 
 export async function fetchSummary({ category, report }) {
-    if (USE_MOCK) {
+    if (USE_MOCK_SUMMARY) {
         await new Promise((resolve) => setTimeout(resolve, 1500))
         return mockSummary
     }
-
-    const response = await fetch(`${API_URL}/api/summary`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ category, ingredients: report.raw }),
-    })
-    if (!response.ok) throw new Error(`Błąd serwera (${response.status})`)
-    const data = await response.json()
+    const data = await postJson('/api/summary', { category, ingredients: report.ingredients })
     return data.summary
 }

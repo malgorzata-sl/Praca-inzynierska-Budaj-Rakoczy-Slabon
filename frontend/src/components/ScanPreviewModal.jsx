@@ -1,31 +1,12 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import ReactCrop from 'react-image-crop'
 import 'react-image-crop/dist/ReactCrop.css'
-
-// przykładowa baza: nazwa INCI -> [nazwa wyświetlana, pewność dopasowania]
-const BASE = {
-    'aqua': ['Aqua (Woda oczyszczona)', 99],
-    'niacinamide': ['Niacinamide (Wit. B3)', 99],
-    'glycerin': ['Glycerin', 99],
-    'ceramide np': ['Ceramide NP', 98],
-    'sodium hyaluronate': ['Sodium Hyaluronate', 98],
-    'panthenol': ['Panthenol (Wit. B5)', 99],
-    'citric acid': ['Citric Acid (Regulator pH)', 94],
-}
-
-const INITIAL_TEXT =
-    'Aqua, Niacinamide, Glycerin, Ceramide NP, Sodium Hyaluronate, Panthenol, Sodium Benzoate, Citric Acid'
-
-const parse = (t) =>
-    t
-        .replace(/^\s*ingredients\s*:/i, '')
-        .split(',')
-        .map((s) => s.trim().replace(/\.$/, ''))
-        .filter(Boolean)
+import { readLabel, matchText } from '../api'
 
 // wspólne style kafelków
 const tile = 'bg-surface-container-low border border-outline-variant/50 rounded-xl'
 const tileBtn = `${tile} flex items-center justify-center gap-2 px-4 py-2.5 text-body-sm font-body-sm text-on-surface hover:bg-primary/5 hover:border-primary hover:text-primary transition-all cursor-pointer`
+
 async function getCroppedBlob(image, crop) {
     const scaleX = image.naturalWidth / image.width
     const scaleY = image.naturalHeight / image.height
@@ -53,14 +34,44 @@ function ScanPreviewModal({ isOpen, onClose, onRetry, imageUrl, onCropped, onCon
     const [crop, setCrop] = useState()
     const [completedCrop, setCompletedCrop] = useState(null)
 
-    const [text, setText] = useState(INITIAL_TEXT)
-    const [draft, setDraft] = useState(INITIAL_TEXT)
+    const [status, setStatus] = useState('reading') // 'reading' | 'done' | 'error'
+    const [error, setError] = useState('')
+    const [attempt, setAttempt] = useState(0)
+    const [scan, setScan] = useState(null) // { text, recognitionPercent, ingredients, matchedCount, totalCount }
+
+    const [draft, setDraft] = useState('')
     const [editing, setEditing] = useState(false)
+    const [matching, setMatching] = useState(false)
+    const [matchError, setMatchError] = useState('')
+
+    // OCR rusza automatycznie po dodaniu zdjęcia (i po zmianie kadru, bo wtedy zmienia się imageUrl)
+    useEffect(() => {
+        if (!imageUrl) return
+        let cancelled = false
+
+        async function run() {
+            setStatus('reading')
+            setError('')
+            try {
+                const blob = await (await fetch(imageUrl)).blob()
+                const data = await readLabel(blob)
+                if (cancelled) return
+                setScan(data)
+                setStatus('done')
+            } catch (err) {
+                if (cancelled) return
+                setError(err.message || 'Nie udało się odczytać zdjęcia.')
+                setStatus('error')
+            }
+        }
+
+        run()
+        return () => {
+            cancelled = true
+        }
+    }, [imageUrl, attempt])
 
     if (!isOpen) return null
-
-    const found = parse(text).map((n) => ({ n, hit: BASE[n.toLowerCase()] }))
-    const okCount = found.filter((f) => f.hit).length
 
     async function saveCrop() {
         if (!imgRef.current || !completedCrop?.width || !completedCrop?.height) return
@@ -77,14 +88,35 @@ function ScanPreviewModal({ isOpen, onClose, onRetry, imageUrl, onCropped, onCon
         setCompletedCrop(null)
     }
 
-    function toggleEdit() {
-        if (editing) {
-            setText(draft)
-        } else {
-            setDraft(text)
+    async function toggleEdit() {
+        if (!editing) {
+            setDraft(scan.text)
+            setMatchError('')
+            setEditing(true)
+            return
         }
-        setEditing(!editing)
+        setMatching(true)
+        setMatchError('')
+        try {
+            const m = await matchText(draft)
+            setScan({ ...scan, text: draft, ...m })
+            setEditing(false)
+        } catch (err) {
+            setMatchError(err.message || 'Nie udało się sprawdzić tekstu.')
+        } finally {
+            setMatching(false)
+        }
     }
+
+    function confirm() {
+        onConfirm({
+            ingredients: scan.ingredients,
+            recognitionPercent: scan.recognitionPercent,
+            matchedCount: scan.matchedCount,
+        })
+    }
+
+    const canConfirm = status === 'done' && !editing && !matching && scan?.ingredients.length > 0
 
     return (
         <div
@@ -92,7 +124,8 @@ function ScanPreviewModal({ isOpen, onClose, onRetry, imageUrl, onCropped, onCon
             onClick={onClose}
         >
             <div
-                className="relative w-full max-w-4xl min-h-[640px] flex flex-col bg-surface-container-lowest rounded-3xl border border-outline-variant/40 shadow-2xl custom-warm-shadow overflow-hidden my-auto"                onClick={(e) => e.stopPropagation()}
+                className="relative w-full max-w-4xl min-h-[640px] flex flex-col bg-surface-container-lowest rounded-3xl border border-outline-variant/40 shadow-2xl custom-warm-shadow overflow-hidden my-auto"
+                onClick={(e) => e.stopPropagation()}
             >
                 {/* Nagłówek */}
                 <div className="flex items-start justify-between gap-4 px-6 sm:px-8 py-6 border-b border-outline-variant/30 bg-surface-container-low">
@@ -101,9 +134,17 @@ function ScanPreviewModal({ isOpen, onClose, onRetry, imageUrl, onCropped, onCon
                             <h2 className="text-headline-md font-headline-md text-on-surface font-semibold tracking-tight">
                                 Podgląd skanu i weryfikacja tekstu OCR
                             </h2>
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold text-[#3F5F4E]">
-                                Sukces (98% pewności)
-                            </span>
+                            {status === 'done' && (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold text-[#3F5F4E]">
+                                    Sukces ({Math.round(scan.recognitionPercent)}% pewności)
+                                </span>
+                            )}
+                            {status === 'reading' && (
+                                <span className="text-xs font-semibold text-outline animate-pulse">Odczytuję tekst...</span>
+                            )}
+                            {status === 'error' && (
+                                <span className="text-xs font-semibold text-error">Nie udało się odczytać</span>
+                            )}
                         </div>
                         <p className="text-body-sm font-body-sm text-on-surface-variant leading-relaxed max-w-lg">
                             Porównaj zdjęcie z odczytaną listą składników. Jeśli coś się nie zgadza, popraw tekst przed
@@ -180,88 +221,120 @@ function ScanPreviewModal({ isOpen, onClose, onRetry, imageUrl, onCropped, onCon
 
                     {/* Prawa kolumna: tekst i składniki */}
                     <div className="lg:col-span-7 space-y-5">
-                        <div className="space-y-2">
-                            <div className="flex items-center justify-between gap-3">
-                                <p className="text-label-sm font-label-sm font-semibold text-on-surface">
-                                    Surowy tekst odczytany z etykiety
-                                </p>
+                        {status === 'reading' && (
+                            <div className="space-y-3 animate-pulse" aria-live="polite">
+                                <div className="h-4 rounded-full bg-primary/10 w-1/3"></div>
+                                <div className="h-24 rounded-xl bg-primary/10 w-full"></div>
+                                <div className="h-4 rounded-full bg-primary/10 w-1/2"></div>
+                                <div className="h-32 rounded-xl bg-primary/10 w-full"></div>
+                            </div>
+                        )}
+
+                        {status === 'error' && (
+                            <div className="space-y-4">
+                                <div className="flex items-start gap-3 p-4 rounded-xl bg-error-container/50 text-on-error-container">
+                                    <span className="material-symbols-outlined text-[20px]">error</span>
+                                    <p className="text-body-sm font-body-sm">{error}</p>
+                                </div>
                                 <button
                                     type="button"
-                                    onClick={toggleEdit}
-                                    className="text-label-sm font-label-sm font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer"
+                                    onClick={() => setAttempt((a) => a + 1)}
+                                    className="px-4 py-2 rounded-xl bg-primary hover:bg-primary-container text-on-primary text-label-sm font-label-sm font-semibold cursor-pointer"
                                 >
-                                    <span className="material-symbols-outlined text-[18px]">
-                                        {editing ? 'check' : 'edit'}
-                                    </span>
-                                    <span>{editing ? 'Zapisz tekst' : 'Edytuj tekst OCR'}</span>
+                                    Spróbuj ponownie
                                 </button>
                             </div>
+                        )}
 
-                            {editing ? (
-                                <textarea
-                                    value={draft}
-                                    onChange={(e) => setDraft(e.target.value)}
-                                    spellCheck={false}
-                                    autoFocus
-                                    className="w-full min-h-[110px] p-3 rounded-xl border border-primary bg-white font-mono text-body-sm leading-7 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/15"
-                                />
-                            ) : (
-                                <div className={`${tile} p-4 font-mono text-body-sm leading-6 text-on-surface-variant`}>
-                                    <span className="text-outline">INGREDIENTS:</span>{' '}
-                                        {found.map((f, idx) => (
-                                            <span key={`${f.n}-${idx}`}>
-                                                <span className="whitespace-nowrap">
-                                                    <span className="px-1.5 py-0.5 rounded-md bg-white text-on-surface border border-outline-variant/60">
-                                                        {f.n}
-                                                    </span>
-                                                    {idx < found.length - 1 ? ',' : '.'}
-                                                </span>
-                                                {' '}
+                        {status === 'done' && (
+                            <>
+                                <div className="space-y-2">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <p className="text-label-sm font-label-sm font-semibold text-on-surface">
+                                            Surowy tekst odczytany z etykiety
+                                        </p>
+                                        <button
+                                            type="button"
+                                            onClick={toggleEdit}
+                                            disabled={matching}
+                                            className="text-label-sm font-label-sm font-semibold text-primary hover:underline flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                                        >
+                                            <span className="material-symbols-outlined text-[18px]">
+                                                {editing ? 'check' : 'edit'}
                                             </span>
-                                        ))}
-                                </div>
-                            )}
-                        </div>
+                                            <span>
+                                                {matching ? 'Sprawdzam...' : editing ? 'Zapisz tekst' : 'Edytuj tekst OCR'}
+                                            </span>
+                                        </button>
+                                    </div>
 
-                        <div className="space-y-2">
-                            <div className="flex items-center justify-between gap-3">
-                                <p className="text-label-sm font-label-sm font-semibold text-on-surface">
-                                    Rozpoznane składniki w bazie SkiN
-                                </p>
-                                <span className="text-label-sm font-label-sm text-outline">
-                                    {okCount}/{found.length} dopasowano
-                                </span>
-                            </div>
-                            <div className="max-h-[236px] overflow-y-auto pr-1">
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    {found.map((f, idx) =>
-                                        f.hit ? (
-                                            <div
-                                                key={`${f.n}-${idx}`}
-                                                className={`${tile} px-4 py-3 flex items-center justify-between gap-2`}
-                                            >
-                                                <span className="text-body-sm font-body-sm truncate text-on-surface">
-                                                    {f.hit[0]}
-                                                </span>
-                                                <span className="text-xs text-outline">{f.hit[1]}%</span>
+                                    {editing ? (
+                                        <textarea
+                                            value={draft}
+                                            onChange={(e) => setDraft(e.target.value)}
+                                            spellCheck={false}
+                                            autoFocus
+                                            className="w-full min-h-[110px] p-3 rounded-xl border border-primary bg-white font-mono text-body-sm leading-7 text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/15"
+                                        />
+                                    ) : (
+                                        <div
+                                            className={`${tile} p-4 font-mono text-body-sm leading-6 text-on-surface-variant whitespace-pre-wrap break-words max-h-40 overflow-y-auto`}
+                                        >
+                                            {scan.text || 'Nie odczytano żadnego tekstu.'}
+                                        </div>
+                                    )}
+                                    {matchError && <p className="text-label-sm text-error">{matchError}</p>}
+                                </div>
+
+                                <div className="space-y-2">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <p className="text-label-sm font-label-sm font-semibold text-on-surface">
+                                            Rozpoznane składniki w bazie SkiN
+                                        </p>
+                                        <span className="text-label-sm font-label-sm text-outline">
+                                            {scan.matchedCount}/{scan.totalCount} dopasowano
+                                        </span>
+                                    </div>
+
+                                    {scan.ingredients.length === 0 ? (
+                                        <p className="text-body-sm text-on-surface-variant py-4">
+                                            Nie znaleziono składników. Popraw tekst albo wybierz inne zdjęcie.
+                                        </p>
+                                    ) : (
+                                        <div className="max-h-[236px] overflow-y-auto pr-1">
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                {scan.ingredients.map((f, idx) =>
+                                                    f.matched_inci ? (
+                                                        <div
+                                                            key={`${f.detected}-${idx}`}
+                                                            className={`${tile} px-4 py-3 flex items-center justify-between gap-2`}
+                                                        >
+                                                            <span className="text-body-sm font-body-sm truncate text-on-surface">
+                                                                {f.matched_inci}
+                                                            </span>
+                                                            {f.confidence != null && (
+                                                                <span className="text-xs text-outline">
+                                                                    {Math.round(f.confidence * 100)}%
+                                                                </span>
+                                                            )}
+                                                        </div>
+                                                    ) : (
+                                                        <div
+                                                            key={`${f.detected}-${idx}`}
+                                                            className="px-4 py-3 rounded-xl flex items-center justify-between gap-2 bg-white border border-dashed border-outline/60"
+                                                        >
+                                                            <span className="text-body-sm font-body-sm truncate text-on-surface">
+                                                                {f.detected}
+                                                            </span>
+                                                        </div>
+                                                    )
+                                                )}
                                             </div>
-                                        ) : (
-                                            <div
-                                                key={`${f.n}-${idx}`}
-                                                className="px-4 py-3 rounded-xl flex items-center justify-between gap-2 bg-white border border-dashed border-outline/60"
-                                            >
-                                                <span className="text-body-sm font-body-sm truncate text-on-surface">
-                                                    {f.n}
-                                                </span>
-                                                <span className="text-xs text-outline whitespace-nowrap">
-                                                    {/* Brak w bazie */}
-                                                </span>
-                                            </div>
-                                        )
+                                        </div>
                                     )}
                                 </div>
-                            </div>
-                        </div>
+                            </>
+                        )}
                     </div>
                 </div>
 
@@ -281,8 +354,9 @@ function ScanPreviewModal({ isOpen, onClose, onRetry, imageUrl, onCropped, onCon
                         </span>
                         <button
                             type="button"
-                            onClick={onConfirm}
-                            className="w-full sm:w-auto px-4 py-2 rounded-xl bg-primary hover:bg-primary-container text-on-primary text-label-sm font-label-sm font-semibold shadow-md custom-hover-lift transition-all flex items-center justify-center gap-2 cursor-pointer"
+                            onClick={confirm}
+                            disabled={!canConfirm}
+                            className="w-full sm:w-auto px-4 py-2 rounded-xl bg-primary hover:bg-primary-container text-on-primary text-label-sm font-label-sm font-semibold shadow-md custom-hover-lift transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         >
                             <span>Zatwierdź i zdefiniuj produkt</span>
                             <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
