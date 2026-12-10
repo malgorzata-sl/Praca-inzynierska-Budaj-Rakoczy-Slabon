@@ -8,7 +8,11 @@ const filters = [
     { id: 'safe', label: 'Bezpieczne' },
     { id: 'caution', label: 'Wymagające uwagi' },
     { id: 'harmful', label: 'Ryzykowne' },
+    { id: 'other', label: 'Pozostałe' },
 ]
+
+const inFilter = (i, id) =>
+    id === 'all' || (id === 'other' ? i.level === 'unknown' || i.level === 'nodata' : i.level === id)
 
 function IngredientList({ ingredients }) {
     const [filter, setFilter] = useState('all')
@@ -16,7 +20,7 @@ function IngredientList({ ingredients }) {
     const [limit, setLimit] = useState(PAGE_SIZE)
 
     const visible = ingredients.filter((i) => {
-        const matchesFilter = filter === 'all' || i.level === filter
+        const matchesFilter = inFilter(i, filter)
         const text = `${i.name} ${i.namePl} ${i.role} ${i.description}`.toLowerCase()
         return matchesFilter && text.includes(query.toLowerCase())
     })
@@ -54,16 +58,15 @@ function IngredientList({ ingredients }) {
 
                 <div className="flex flex-wrap gap-2 pt-3 border-t border-outline-variant/20">
                     {filters.map((f) => {
-                        const count =
-                            f.id === 'all' ? ingredients.length : ingredients.filter((i) => i.level === f.id).length
+                        const count = ingredients.filter((i) => inFilter(i, f.id)).length
                         const active = filter === f.id
                         return (
                             <button
                                 key={f.id}
                                 onClick={() => setFilter(f.id)}
                                 className={`px-3.5 py-1.5 rounded-full text-label-md font-label-md transition-colors ${active
-                                        ? 'bg-primary text-on-primary shadow-sm'
-                                        : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface border border-outline-variant/30'
+                                    ? 'bg-primary text-on-primary shadow-sm'
+                                    : 'bg-surface-container-low text-on-surface-variant hover:text-on-surface border border-outline-variant/30'
                                     }`}
                             >
                                 {f.label} ({count})
@@ -77,8 +80,6 @@ function IngredientList({ ingredients }) {
             <div className="space-y-3">
                 {shown.map((i) => {
                     const l = levels[i.level]
-                    const tag = i.level === 'safe' ? (i.active ? 'Składnik aktywny' : 'Bazowy') : null
-
                     return (
                         <div
                             key={i.name}
@@ -91,18 +92,8 @@ function IngredientList({ ingredients }) {
                                         <span className="text-headline-sm font-headline-sm font-semibold text-on-surface">
                                             {i.name}
                                         </span>
-                                        <span className="text-body-sm font-body-sm text-outline">({i.namePl})</span>
-                                        {tag && (
-                                            <span
-                                                className="px-2 py-0.5 rounded-full text-label-sm font-label-sm font-semibold"
-                                                style={
-                                                    i.active
-                                                        ? { background: l.bg, color: l.text }
-                                                        : { background: '#F0EDE9', color: '#534343' }
-                                                }
-                                            >
-                                                {tag}
-                                            </span>
+                                        {i.namePl && (
+                                            <span className="text-body-sm font-body-sm text-outline">({i.namePl})</span>
                                         )}
                                     </div>
                                     <p className="text-body-sm text-on-surface-variant">

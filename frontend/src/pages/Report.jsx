@@ -1,23 +1,36 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { fetchSummary } from '../api'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { sampleReport } from '../data/sampleReport'
+// import { sampleReport } from '../data/sampleReport'
 import ProductCard from '../components/ProductCard'
 import StatsTiles from '../components/StatsTiles'
 import IngredientList from '../components/IngredientList'
 import AiSummary from '../components/AiSummary'
 import UsageGuide from '../components/UsageGuide'
 import Disclaimer from '../components/Disclaimer'
+import ColorLegend from '../components/ColorLegend'
 
 function Report() {
     const { state } = useLocation()
     const navigate = useNavigate()
     const [favorite, setFavorite] = useState(state?.product?.favorite ?? false)
+    const [summary, setSummary] = useState({ status: 'loading', text: '' })
+
+    useEffect(() => {
+        if (!state?.report) return
+        let cancelled = false
+        fetchSummary({ category: state.product?.category, report: state.report })
+            .then((text) => !cancelled && setSummary({ status: 'done', text }))
+            .catch(() => !cancelled && setSummary({ status: 'error', text: '' }))
+        return () => {
+            cancelled = true
+        }
+    }, [state])
 
     // wejście na adres bez skanu: wróć na stronę główną
-    if (!state) return <Navigate to="/" replace />
+    if (!state?.report) return <Navigate to="/" replace />
 
-    const { product, /* imageUrl */ } = state
-    const report = sampleReport // później: odpowiedź z backendu
+    const { product, report } = state
 
     return (
         <main className="flex-grow max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
@@ -65,7 +78,7 @@ function Report() {
             </div>
 
             <ProductCard product={product} report={report} />
-            <AiSummary summary={report.summary} />
+            <AiSummary summary={summary.text} status={summary.status} />
             <StatsTiles ingredients={report.ingredients} />
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -74,6 +87,7 @@ function Report() {
                 </div>
                 <aside className="lg:col-span-4 space-y-6">
                     <UsageGuide product={product} />
+                    <ColorLegend />
                     <Disclaimer />
                 </aside>
             </div>
