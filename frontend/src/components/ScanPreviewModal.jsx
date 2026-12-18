@@ -116,7 +116,11 @@ function ScanPreviewModal({ isOpen, onClose, onRetry, imageUrl, onCropped, onCon
         })
     }
 
-    const canConfirm = status === 'done' && !editing && !matching && scan?.ingredients.length > 0
+    const lowMatch =
+        status === 'done' && scan && (scan.totalCount === 0 || scan.matchedCount / scan.totalCount < 0.5)
+
+    const canConfirm =
+        status === 'done' && !editing && !matching && scan?.ingredients.length > 0 && !lowMatch
 
     return (
         <div
@@ -134,10 +138,13 @@ function ScanPreviewModal({ isOpen, onClose, onRetry, imageUrl, onCropped, onCon
                             <h2 className="text-headline-md font-headline-md text-on-surface font-semibold tracking-tight">
                                 Podgląd skanu i weryfikacja tekstu OCR
                             </h2>
-                            {status === 'done' && (
+                            {status === 'done' && !lowMatch && (
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold text-[#3F5F4E]">
                                     Sukces ({Math.round(scan.recognitionPercent)}% pewności)
                                 </span>
+                            )}
+                            {status === 'done' && lowMatch && (
+                                <span className="text-xs font-semibold text-error">Niska zgodność ze składem INCI</span>
                             )}
                             {status === 'reading' && (
                                 <span className="text-xs font-semibold text-outline animate-pulse">Odczytuję tekst...</span>
@@ -248,6 +255,16 @@ function ScanPreviewModal({ isOpen, onClose, onRetry, imageUrl, onCropped, onCon
 
                         {status === 'done' && (
                             <>
+                                {lowMatch && (
+                                    <div className="flex items-start gap-3 p-4 rounded-xl bg-error-container/50 text-on-error-container">
+                                        <span className="material-symbols-outlined text-[20px]">warning</span>
+                                        <p className="text-body-sm font-body-sm">
+                                            Rozpoznano mniej niż połowę składników. To zdjęcie może nie przedstawiać
+                                            składu kosmetyku (INCI). Zmień kadr, popraw tekst albo wybierz inne zdjęcie.
+                                        </p>
+                                    </div>
+                                )}
+
                                 <div className="space-y-2">
                                     <div className="flex items-center justify-between gap-3">
                                         <p className="text-label-sm font-label-sm font-semibold text-on-surface">
