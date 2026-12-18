@@ -10,6 +10,7 @@ function Hero() {
     const [preview, setPreview] = useState(null)
     const [step, setStep] = useState(null) // null | 'camera' | 'scan' | 'define'
     const [source, setSource] = useState('file') // 'file' | 'camera'
+    const [scan, setScan] = useState(null) // wynik kroku 1: { ingredients, recognitionPercent, matchedCount }
     const navigate = useNavigate()
 
     function handleFile(f) {
@@ -39,7 +40,14 @@ function Hero() {
         console.log('Zapisany produkt:', product)
         //produkt + składniki do backendu / Supabase
         setStep(null)
-        navigate('/analiza', { state: { product, imageUrl: preview } })
+        navigate('/analiza', {
+            state: {
+                product,
+                imageUrl: preview,
+                ingredients: scan?.ingredients ?? [],
+                recognitionPercent: scan?.recognitionPercent,
+            },
+        })
     }
 
     return (
@@ -113,12 +121,16 @@ function Hero() {
                 onRetry={handleRetry}
                 imageUrl={preview}
                 onCropped={(blob, url) => setPreview(url)}
-                onConfirm={() => setStep('define')}
+                onConfirm={(data) => {
+                    setScan(data)
+                    setStep('define')
+                }}
             />
 
             <ProductDefineModal
                 key={`define-${preview}`}
                 isOpen={step === 'define'}
+                ingredientsCount={scan?.matchedCount ?? 0}
                 onClose={() => setStep(null)}
                 onBack={() => setStep('scan')}
                 onSave={handleSave}
