@@ -43,6 +43,13 @@ def test_analysis_uses_milder_colors_for_rinse_off_product():
     assert phenoxyethanol["color"] == "green"
 
 
+def test_analysis_recognizes_alias():
+    fragrance = analyze(["Fragrance"])["ingredients"][0]
+
+    assert fragrance["inci"] == "PARFUM"
+    assert fragrance["color"] == "orange"
+
+
 def test_analysis_of_empty_list():
     assert analyze([]) == {"ingredients": []}
 

@@ -86,6 +86,21 @@ Import zatrzymuje się i niczego nie zapisuje, jeśli brakuje którejś z 63 fun
 inny niż green/yellow/orange, reguła nie ma uzasadnienia albo składnika nie ma
 w bazie. Ponowne uruchomienie nadpisuje istniejące reguły wartościami z pliku.
 
+## Import nazw zamiennych
+
+Nazwy zamienne (np. FRAGRANCE → PARFUM, SHEA BUTTER → BUTYROSPERMUM PARKII BUTTER) trafiają
+do tabeli `ingredient_aliases`. Listę przygotowujemy poza repozytorium w pliku CSV
+(separator `;`, kolumny `alias`, `inci_name`, `uzasadnienie`). W katalogu `backend/`:
+
+```
+python -m app.import_aliases aliasy.csv --dry-run
+python -m app.import_aliases aliasy.csv
+```
+
+Import zatrzymuje się i niczego nie zapisuje, jeśli nazwa się powtarza, nazwy INCI nie ma
+w bazie albo zamiennik jest już oficjalną nazwą INCI. Ponowne uruchomienie nie tworzy duplikatów.
+Oficjalne nazwy INCI mają przy rozpoznawaniu pierwszeństwo przed zamiennikami.
+
 ## Analiza składu (API)
 
 `POST /analysis` przyjmuje listę nazw z etykiety i rodzaj produktu (`is_leave_on`: `true` –

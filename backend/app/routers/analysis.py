@@ -14,6 +14,16 @@ def load_ingredient_ids(connection: psycopg.Connection) -> dict[str, int]:
     return dict(rows)
 
 
+def load_aliases(connection: psycopg.Connection) -> list[tuple[str, str]]:
+    return connection.execute(
+        """
+        SELECT ingredient_aliases.alias, ingredients.inci_name
+        FROM ingredient_aliases
+        JOIN ingredients ON ingredients.id = ingredient_aliases.ingredient_id
+        """
+    ).fetchall()
+
+
 def load_functions(connection: psycopg.Connection, ingredient_ids: list[int]) -> dict[int, list[tuple[str, str, bool]]]:
     rows = connection.execute(
         """
@@ -49,7 +59,8 @@ def analyze_ingredients(
     connection: psycopg.Connection = Depends(get_connection),
 ) -> AnalysisResponse:
     ingredient_ids = load_ingredient_ids(connection)
-    matches = match_ingredients(request.ingredients, build_name_index(list(ingredient_ids)))
+    name_index = build_name_index(list(ingredient_ids), load_aliases(connection))
+    matches = match_ingredients(request.ingredients, name_index)
     matched_ids = [ingredient_ids[inci_name] for _, inci_name in matches if inci_name is not None]
     functions = load_functions(connection, matched_ids)
     rules = load_rules(connection, matched_ids)
