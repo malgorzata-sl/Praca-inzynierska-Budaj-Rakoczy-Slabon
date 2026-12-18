@@ -1,7 +1,6 @@
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
-const USE_MOCK_SUMMARY = true // zmień na false, gdy będzie /api/summary
+const USE_MOCK_SUMMARY = false
 
-// Tłumaczenie funkcji z bazy (po angielsku) na polski. Brakujące zostają po angielsku.
 const functionsPl = {
     'Abrasive': 'Ścierny', 'Absorbent': 'Wchłaniający', 'Anticaking': 'Przeciwzbrylający',
     'Anticorrosive': 'Przeciwkorozyjny', 'Antidandruff': 'Przeciwłupieżowy', 'Antifoaming': 'Przeciwpieniący',
